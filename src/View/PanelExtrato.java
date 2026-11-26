@@ -131,14 +131,7 @@ public class PanelExtrato extends JFrame {
                 BorderFactory.createEmptyBorder(
                         22, 30, 24, 30));
 
-        JLabel logo = new JLabel(
-                "<html>System<span style='color:#60A5FA'>"
-                        + "Bank</span></html>");
-
-        logo.setFont(
-                new Font("SansSerif", Font.BOLD, 22));
-
-        logo.setForeground(TemaVisual.BRANCO);
+        JLabel logo = ComponentesVisuais.criarLogo(22);
 
         JLabel titulo = new JLabel("Extrato bancário");
 
@@ -204,57 +197,29 @@ public class PanelExtrato extends JFrame {
 
     // Cria os cartões de resumo financeiro.
     private JPanel criarCartoesResumo() {
-        JPanel painel =
-                new JPanel(new GridLayout(1, 2, 16, 0));
+
+        JPanel painel = new JPanel(
+                new GridLayout(1, 2, 16, 0));
 
         painel.setOpaque(false);
 
         labelRecebido = new JLabel("—");
+
         labelEnviado = new JLabel("—");
 
-        painel.add(criarCartaoResumo(
-                "Total recebido",
-                labelRecebido,
-                TemaVisual.SUCESSO));
+        painel.add(
+                ComponentesVisuais.criarCartaoInformacao(
+                        "Total recebido",
+                        labelRecebido,
+                        28,
+                        TemaVisual.SUCESSO));
 
-        painel.add(criarCartaoResumo(
-                "Total enviado",
-                labelEnviado,
-                TemaVisual.ERRO));
-
-        return painel;
-    }
-
-    // Padroniza a construção dos cartões.
-    private JPanel criarCartaoResumo(
-            String titulo,
-            JLabel valor,
-            Color cor
-    ) {
-        JPanel painel =
-                new JPanel(new BorderLayout(0, 12));
-
-        painel.setBackground(TemaVisual.BRANCO);
-
-        painel.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                TemaVisual.BORDA),
-                        BorderFactory.createEmptyBorder(
-                                18, 20, 18, 20)));
-
-        JLabel rotulo = new JLabel(titulo);
-
-        rotulo.setForeground(
-                TemaVisual.TEXTO_SECUNDARIO);
-
-        valor.setFont(
-                new Font("SansSerif", Font.BOLD, 28));
-
-        valor.setForeground(cor);
-
-        painel.add(rotulo, BorderLayout.NORTH);
-        painel.add(valor, BorderLayout.CENTER);
+        painel.add(
+                ComponentesVisuais.criarCartaoInformacao(
+                        "Total enviado",
+                        labelEnviado,
+                        28,
+                        TemaVisual.ERRO));
 
         return painel;
     }
