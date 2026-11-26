@@ -64,7 +64,6 @@ public final class ClienteAdminController {
         );
     }
 
-
     /**
      * Encaminha a consulta de todos os clientes.
      *
@@ -76,6 +75,38 @@ public final class ClienteAdminController {
     ) {
         return service.listarClientes(administrador);
     }
+
+    /**
+     * Encaminha a solicitação de atualização
+     * dos dados cadastrais de um cliente.
+     *
+     * @param administrador administrador autenticado
+     * @param idCliente identificador do cliente
+     * @param nome novo nome
+     * @param cpf novo CPF
+     * @param endereco novo endereço
+     * @param email novo e-mail
+     * @return true se a atualização for concluída
+     * ou false caso o cliente não exista
+     */
+    public boolean atualizarCliente(
+            Administrador administrador,
+            int idCliente,
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    ) {
+        return service.atualizarCliente(
+                administrador,
+                idCliente,
+                nome,
+                cpf,
+                endereco,
+                email
+        );
+    }
+
 
     /**
      * Encaminha uma pesquisa administrativa.
