@@ -3,6 +3,12 @@ package Service;
 
 import Model.Administrador;
 import Model.ClienteResumo;
+import Model.Cliente;
+import Model.Conta;
+import Model.ContaCorrente;
+import Model.ContaPoupanca;
+
+import java.util.Locale;
 import Repository.ClienteAdminRepository;
 
 import java.util.List;
@@ -35,6 +41,144 @@ public final class ClienteAdminService {
         this.administradorService = Objects.requireNonNull(
                 administradorService,
                 "O serviço de administradores é obrigatório.");
+    }
+
+
+    /**
+     * Cadastra um cliente e abre sua conta bancária.
+     *
+     * @param administrador administrador autenticado
+     * @param nome nome completo do cliente
+     * @param cpf CPF do cliente
+     * @param endereco endereço do cliente
+     * @param email e-mail de acesso
+     * @param senha senha inicial do cliente
+     * @param tipoConta modalidade da conta
+     * @return resumo do cliente cadastrado
+     */
+    public ClienteResumo cadastrarCliente(
+            Administrador administrador,
+            String nome,
+            String cpf,
+            String endereco,
+            String email,
+            String senha,
+            Conta.TipoConta tipoConta
+    ) {
+        administradorService.verificarSessao(
+                administrador);
+
+        String nomeNormalizado = normalizarTexto(nome);
+
+        String cpfNormalizado = normalizarCpf(cpf);
+
+        String enderecoNormalizado =
+                normalizarTexto(endereco);
+
+        String emailNormalizado =
+                normalizarTexto(email)
+                        .toLowerCase(Locale.ROOT);
+
+        validarDadosCadastro(
+                nomeNormalizado,
+                cpfNormalizado,
+                enderecoNormalizado,
+                emailNormalizado,
+                senha,
+                tipoConta
+        );
+
+        Cliente cliente = new Cliente(
+                nomeNormalizado,
+                cpfNormalizado,
+                enderecoNormalizado,
+                emailNormalizado,
+                senha
+        );
+
+        Conta conta = criarConta(cliente, tipoConta);
+
+        return repository.cadastrarCliente(
+                cliente, conta);
+    }
+
+
+    // Valida os dados antes de acessar o repositório.
+    private void validarDadosCadastro(
+            String nome,
+            String cpf,
+            String endereco,
+            String email,
+            String senha,
+            Conta.TipoConta tipoConta
+    ) {
+        if (nome.isBlank() || nome.length() > 100) {
+            throw new IllegalArgumentException(
+                    "Informe um nome com até 100 caracteres.");
+        }
+
+        if (!cpf.matches("\\d{11}")) {
+            throw new IllegalArgumentException(
+                    "O CPF deve conter 11 dígitos.");
+        }
+
+        if (endereco.isBlank()
+                || endereco.length() > 150) {
+
+            throw new IllegalArgumentException(
+                    "Informe um endereço "
+                            + "com até 150 caracteres.");
+        }
+
+        if (email.length() > 45
+                || !email.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+
+            throw new IllegalArgumentException(
+                    "Informe um e-mail válido "
+                            + "com até 45 caracteres.");
+        }
+
+        if (senha == null
+                || senha.isBlank()
+                || senha.length() > 45) {
+
+            throw new IllegalArgumentException(
+                    "Informe uma senha "
+                            + "com até 45 caracteres.");
+        }
+
+        if (tipoConta == null) {
+            throw new IllegalArgumentException(
+                    "Selecione o tipo de conta.");
+        }
+    }
+
+    // Remove espaços desnecessários.
+    private String normalizarTexto(String texto) {
+        return texto == null ? "" : texto.trim();
+    }
+
+    // Remove a pontuação utilizada na apresentação do CPF.
+    private String normalizarCpf(String cpf) {
+        return normalizarTexto(cpf)
+                .replace(".", "")
+                .replace("-", "");
+    }
+
+    // Cria a conta conforme a modalidade selecionada.
+    private Conta criarConta(
+            Cliente cliente,
+            Conta.TipoConta tipoConta
+    ) {
+        return switch (tipoConta) {
+
+            case CORRENTE ->
+                    new ContaCorrente(cliente);
+
+            case POUPANCA ->
+                    new ContaPoupanca(cliente);
+        };
     }
 
     /**
