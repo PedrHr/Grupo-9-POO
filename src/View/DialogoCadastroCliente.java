@@ -142,7 +142,10 @@ public final class DialogoCadastroCliente extends JDialog {
                 TemaVisual.FUNDO);
 
         painelPrincipal.add(
-                criarCabecalho(),
+                FormularioVisual.criarCabecalho(
+                        "Cadastrar cliente",
+                        "Cadastre um novo cliente "
+                                + "e sua conta bancária."),
                 BorderLayout.NORTH);
 
         JScrollPane scroll =
@@ -167,64 +170,6 @@ public final class DialogoCadastroCliente extends JDialog {
 
         getRootPane().setDefaultButton(
                 btnCadastrar);
-    }
-
-    // Cria o cabeçalho do formulário.
-    private JPanel criarCabecalho() {
-
-        JPanel painel = new JPanel();
-
-        painel.setLayout(
-                new BoxLayout(
-                        painel, BoxLayout.Y_AXIS));
-
-        painel.setBackground(
-                TemaVisual.AZUL_ESCURO);
-
-        painel.setBorder(
-                BorderFactory.createEmptyBorder(
-                        20, 30, 20, 30));
-
-        JLabel logo =
-                ComponentesVisuais.criarLogo(24);
-
-        logo.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        JLabel titulo =
-                new JLabel("Cadastrar cliente");
-
-        titulo.setFont(TemaVisual.FONTE_TITULO);
-
-        titulo.setForeground(TemaVisual.BRANCO);
-
-        titulo.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        JLabel subtitulo = new JLabel(
-                "Cadastre um novo cliente "
-                        + "e sua conta bancária.");
-
-        subtitulo.setFont(
-                TemaVisual.FONTE_PADRAO);
-
-        subtitulo.setForeground(
-                new Color(203, 213, 225));
-
-        subtitulo.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        painel.add(logo);
-
-        painel.add(Box.createVerticalStrut(14));
-
-        painel.add(titulo);
-
-        painel.add(Box.createVerticalStrut(6));
-
-        painel.add(subtitulo);
-
-        return painel;
     }
 
     // Organiza as seções do formulário.
@@ -263,7 +208,8 @@ public final class DialogoCadastroCliente extends JDialog {
     private JPanel criarDadosPessoais() {
 
         JPanel painel =
-                criarSecao("01 — DADOS PESSOAIS");
+                FormularioVisual.criarSecao(
+                        "01 — DADOS PESSOAIS");
 
         campoNome = new JTextField();
 
@@ -271,17 +217,17 @@ public final class DialogoCadastroCliente extends JDialog {
 
         campoEndereco = new JTextField();
 
-        adicionarCampo(
+        FormularioVisual.adicionarCampo(
                 painel,
                 "Nome completo",
                 campoNome);
 
-        adicionarCampo(
+        FormularioVisual.adicionarCampo(
                 painel,
                 "CPF",
                 campoCpf);
 
-        adicionarCampo(
+        FormularioVisual.adicionarCampo(
                 painel,
                 "Endereço",
                 campoEndereco);
@@ -296,7 +242,7 @@ public final class DialogoCadastroCliente extends JDialog {
     private JPanel criarDadosAcesso() {
 
         JPanel painel =
-                criarSecao("02 — DADOS DE ACESSO");
+                FormularioVisual.criarSecao("02 — DADOS DE ACESSO");
 
         campoEmail = new JTextField();
 
@@ -304,7 +250,7 @@ public final class DialogoCadastroCliente extends JDialog {
 
         campoConfirmacao = new JPasswordField();
 
-        adicionarCampo(
+        FormularioVisual.adicionarCampo(
                 painel,
                 "E-mail",
                 campoEmail);
@@ -315,12 +261,12 @@ public final class DialogoCadastroCliente extends JDialog {
         painelSenhas.setOpaque(false);
 
         painelSenhas.add(
-                criarCampo(
+                FormularioVisual.criarCampo(
                         "Senha inicial",
                         campoSenha));
 
         painelSenhas.add(
-                criarCampo(
+                FormularioVisual.criarCampo(
                         "Confirme a senha",
                         campoConfirmacao));
 
@@ -336,7 +282,7 @@ public final class DialogoCadastroCliente extends JDialog {
     private JPanel criarTiposConta() {
 
         JPanel painel =
-                criarSecao("03 — MODALIDADE DA CONTA");
+                FormularioVisual.criarSecao("03 — MODALIDADE DA CONTA");
 
         radioCorrente = new JRadioButton(
                 "Conta corrente", true);
@@ -467,92 +413,6 @@ public final class DialogoCadastroCliente extends JDialog {
 
         painel.setAlignmentX(
                 Component.LEFT_ALIGNMENT);
-
-        return painel;
-    }
-
-    // Cria a estrutura visual de uma seção.
-    private JPanel criarSecao(String titulo) {
-
-        JPanel painel = new JPanel();
-
-        painel.setLayout(
-                new BoxLayout(
-                        painel, BoxLayout.Y_AXIS));
-
-        painel.setBackground(TemaVisual.BRANCO);
-
-        painel.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                TemaVisual.BORDA),
-                        BorderFactory.createEmptyBorder(
-                                16, 18, 16, 18)
-                ));
-
-        painel.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        JLabel label = new JLabel(titulo);
-
-        label.setFont(TemaVisual.FONTE_BOTAO);
-
-        label.setForeground(TemaVisual.PRIMARIA);
-
-        label.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        painel.add(label);
-
-        painel.add(Box.createVerticalStrut(14));
-
-        return painel;
-    }
-
-    // Adiciona um campo à seção informada.
-    private void adicionarCampo(
-            JPanel painel,
-            String titulo,
-            JTextField campo
-    ) {
-        painel.add(criarCampo(titulo, campo));
-
-        painel.add(Box.createVerticalStrut(10));
-    }
-
-    // Organiza o rótulo e o campo de entrada.
-    private JPanel criarCampo(
-            String titulo,
-            JTextField campo
-    ) {
-        JPanel painel =
-                new JPanel(new BorderLayout(0, 6));
-
-        painel.setOpaque(false);
-
-        painel.setAlignmentX(
-                Component.LEFT_ALIGNMENT);
-
-        JLabel label = new JLabel(titulo);
-
-        label.setFont(TemaVisual.FONTE_PADRAO);
-
-        label.setForeground(TemaVisual.TEXTO);
-
-        label.setLabelFor(campo);
-
-        TemaVisual.estilizarCampo(campo);
-
-        campo.setPreferredSize(
-                new Dimension(100, 38));
-
-        painel.add(label, BorderLayout.NORTH);
-
-        painel.add(campo, BorderLayout.CENTER);
-
-        painel.setMaximumSize(
-                new Dimension(
-                        Integer.MAX_VALUE, 70));
 
         return painel;
     }
