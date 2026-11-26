@@ -164,13 +164,13 @@ public final class CadastroAdministrador {
             return false;
         }
 
-        if (senha.length < 15 || senha.length > 128) {
+        if (senha.length < 8 || senha.length > 128) {
 
             DialogoMensagem.aviso(
                     null,
                     "Senha inválida",
                     "A senha deve possuir entre "
-                            + "15 e 128 caracteres.");
+                            + "8 e 128 caracteres.");
 
             return false;
         }
