@@ -5,6 +5,7 @@ import Model.Administrador;
 import Model.ClienteResumo;
 import Model.Conta;
 import Service.ClienteAdminService;
+import Model.ResultadoExclusaoCliente;
 
 import java.util.List;
 import java.util.Objects;
@@ -107,7 +108,6 @@ public final class ClienteAdminController {
         );
     }
 
-
     /**
      * Encaminha uma pesquisa administrativa.
      *
@@ -124,4 +124,23 @@ public final class ClienteAdminController {
                 termo
         );
     }
+
+    /**
+     * Encaminha a solicitação de exclusão
+     * administrativa de um cliente.
+     *
+     * @param administrador administrador autenticado
+     * @param idCliente identificador do cliente
+     * @return resultado da tentativa de exclusão
+     */
+    public ResultadoExclusaoCliente excluirCliente(
+            Administrador administrador,
+            int idCliente
+    ) {
+        return service.excluirCliente(
+                administrador,
+                idCliente
+        );
+    }
+
 }
