@@ -4,6 +4,7 @@ package Repository;
 import Model.Cliente;
 import Model.ClienteResumo;
 import Model.Conta;
+import Model.ResultadoExclusaoCliente;
 
 import java.util.List;
 
@@ -38,7 +39,7 @@ public interface ClienteAdminRepository {
             Cliente cliente,
             Conta conta
     );
-    
+
     /**
      * Atualiza os dados cadastrais de um cliente.
      *
@@ -57,5 +58,17 @@ public interface ClienteAdminRepository {
             String cpf,
             String endereco,
             String email
+    );
+
+    /**
+     * Exclui um cliente e sua conta bancária,
+     * desde que não existam impedimentos.
+     *
+     * @param idCliente identificador do cliente
+     * @return resultado da tentativa de exclusão
+     * @throws RepositoryException caso ocorra uma falha
+     */
+    ResultadoExclusaoCliente excluirCliente(
+            int idCliente
     );
 }

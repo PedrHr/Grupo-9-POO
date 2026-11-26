@@ -6,6 +6,8 @@ import Repository.ClienteAdminRepository;
 import Repository.RepositoryException;
 import Model.Cliente;
 import Model.Conta;
+import Model.ResultadoExclusaoCliente;
+import java.math.BigDecimal;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -48,6 +50,31 @@ public final class ClienteAdminDAO
     private static final String SQL_VERIFICAR_CLIENTE =
             "SELECT idCliente FROM Cliente "
                     + "WHERE idCliente = ? FOR UPDATE";
+
+    private static final String SQL_BUSCAR_CONTA_EXCLUSAO =
+            "SELECT numeroConta, saldoAtual, tipo "
+                    + "FROM Conta "
+                    + "WHERE idcliente_cliente = ? FOR UPDATE";
+
+    private static final String SQL_VERIFICAR_TRANSACOES =
+            "SELECT idTransacao FROM Transacao "
+                    + "WHERE contaOrigem = ? OR contaDestino = ? "
+                    + "LIMIT 1 FOR UPDATE";
+
+    private static final String SQL_EXCLUIR_CORRENTE =
+            "DELETE FROM contaCorrente "
+                    + "WHERE idContaCorrente = ?";
+
+    private static final String SQL_EXCLUIR_POUPANCA =
+            "DELETE FROM contaPoupanca "
+                    + "WHERE idContaPoupanca = ?";
+
+    private static final String SQL_EXCLUIR_CONTA =
+            "DELETE FROM Conta WHERE numeroConta = ?";
+
+    private static final String SQL_EXCLUIR_CLIENTE =
+            "DELETE FROM Cliente WHERE idCliente = ?";
+
 
     private final ContaDAO contaDAO;
 
@@ -323,8 +350,6 @@ public final class ClienteAdminDAO
         }
     }
 
-
-
     // Cria o resumo do cliente após as inserções.
     private ClienteResumo criarResumoCadastro(
             Cliente cliente,
@@ -359,7 +384,6 @@ public final class ClienteAdminDAO
             return false;
         }
     }
-
 
     /**
      * Consulta todos os clientes cadastrados.
@@ -423,6 +447,252 @@ public final class ClienteAdminDAO
                     "Não foi possível consultar os clientes.",
                     e
             );
+        }
+    }
+
+    /**
+     * Exclui um cliente e sua conta bancária
+     * utilizando uma única transação.
+     *
+     * @param idCliente identificador do cliente
+     * @return resultado da tentativa de exclusão
+     */
+    @Override
+    public ResultadoExclusaoCliente excluirCliente(
+            int idCliente
+    ) {
+        boolean commitIniciado = false;
+
+        try (Connection conexao =
+                     ConexaoDAO.abrirConexao()) {
+
+            conexao.setAutoCommit(false);
+
+            try {
+                ResultadoExclusaoCliente resultado =
+                        executarExclusao(
+                                conexao, idCliente);
+
+                if (resultado !=
+                        ResultadoExclusaoCliente.EXCLUIDO) {
+
+                    conexao.rollback();
+
+                    return resultado;
+                }
+
+                commitIniciado = true;
+
+                conexao.commit();
+
+                return resultado;
+
+            } catch (SQLException | RuntimeException e) {
+
+                boolean rollbackConcluido =
+                        tentarRollback(conexao, e);
+
+                if (commitIniciado || !rollbackConcluido) {
+
+                    throw new RepositoryException(
+                            "Não foi possível confirmar a exclusão. "
+                                    + "Consulte os dados antes de "
+                                    + "tentar novamente.",
+                            e,
+                            true
+                    );
+                }
+
+                throw new RepositoryException(
+                        "Não foi possível excluir o cliente. "
+                                + "Nenhuma exclusão foi confirmada.",
+                        e
+                );
+            }
+
+        } catch (SQLException e) {
+
+            throw new RepositoryException(
+                    commitIniciado
+                            ? "Não foi possível confirmar a exclusão. "
+                              + "Atualize a listagem de clientes."
+                            : "Não foi possível iniciar a exclusão.",
+                    e,
+                    commitIniciado
+            );
+        }
+    }
+
+    // Executa as verificações e exclusões necessárias.
+    private ResultadoExclusaoCliente executarExclusao(
+            Connection conexao,
+            int idCliente
+    ) throws SQLException {
+
+        if (!clienteExiste(conexao, idCliente)) {
+
+            return ResultadoExclusaoCliente.NAO_ENCONTRADO;
+        }
+
+        ResultadoExclusaoCliente resultadoConta =
+                excluirContaVinculada(
+                        conexao, idCliente);
+
+        if (resultadoConta !=
+                ResultadoExclusaoCliente.EXCLUIDO) {
+
+            return resultadoConta;
+        }
+
+        executarDelete(
+                conexao,
+                SQL_EXCLUIR_CLIENTE,
+                idCliente
+        );
+
+        return ResultadoExclusaoCliente.EXCLUIDO;
+    }
+
+    // Verifica as restrições e exclui a conta vinculada.
+    private ResultadoExclusaoCliente excluirContaVinculada(
+            Connection conexao,
+            int idCliente
+    ) throws SQLException {
+
+        int numeroConta;
+        BigDecimal saldo;
+        String tipoConta;
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(
+                             SQL_BUSCAR_CONTA_EXCLUSAO)) {
+
+            stmt.setInt(1, idCliente);
+
+            try (ResultSet resultado =
+                         stmt.executeQuery()) {
+
+                // O cliente não possui conta vinculada.
+                if (!resultado.next()) {
+
+                    return ResultadoExclusaoCliente.EXCLUIDO;
+                }
+
+                numeroConta =
+                        resultado.getInt("numeroConta");
+
+                saldo =
+                        resultado.getBigDecimal("saldoAtual");
+
+                tipoConta =
+                        resultado.getString("tipo");
+            }
+        }
+
+        if (saldo == null) {
+
+            throw new SQLException(
+                    "Não foi possível determinar "
+                            + "o saldo da conta.");
+        }
+
+        if (saldo.compareTo(BigDecimal.ZERO) != 0) {
+
+            return ResultadoExclusaoCliente.POSSUI_SALDO;
+        }
+
+        if (possuiTransacoes(conexao, numeroConta)) {
+
+            return ResultadoExclusaoCliente.POSSUI_TRANSACOES;
+        }
+
+        excluirDetalhesConta(
+                conexao,
+                numeroConta,
+                tipoConta
+        );
+
+        executarDelete(
+                conexao,
+                SQL_EXCLUIR_CONTA,
+                numeroConta
+        );
+
+        return ResultadoExclusaoCliente.EXCLUIDO;
+    }
+
+    // Verifica se a conta possui transferências registradas.
+    private boolean possuiTransacoes(
+            Connection conexao,
+            int numeroConta
+    ) throws SQLException {
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(
+                             SQL_VERIFICAR_TRANSACOES)) {
+
+            stmt.setInt(1, numeroConta);
+            stmt.setInt(2, numeroConta);
+
+            try (ResultSet resultado =
+                         stmt.executeQuery()) {
+
+                return resultado.next();
+            }
+        }
+    }
+
+    // Exclui os detalhes conforme a modalidade da conta.
+    private void excluirDetalhesConta(
+            Connection conexao,
+            int numeroConta,
+            String tipoConta
+    ) throws SQLException {
+
+        if ("CORRENTE".equals(tipoConta)) {
+
+            executarDelete(
+                    conexao,
+                    SQL_EXCLUIR_CORRENTE,
+                    numeroConta
+            );
+
+        } else if ("POUPANCA".equals(tipoConta)) {
+
+            executarDelete(
+                    conexao,
+                    SQL_EXCLUIR_POUPANCA,
+                    numeroConta
+            );
+
+        } else {
+
+            throw new SQLException(
+                    "Tipo de conta não reconhecido.");
+        }
+    }
+
+    // Executa uma exclusão parametrizada.
+    private void executarDelete(
+            Connection conexao,
+            String sql,
+            int identificador
+    ) throws SQLException {
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(sql)) {
+
+            stmt.setInt(1, identificador);
+
+            int registrosExcluidos =
+                    stmt.executeUpdate();
+
+            if (registrosExcluidos != 1) {
+
+                throw new SQLException(
+                        "A exclusão não afetou "
+                                + "exatamente um registro.");
+            }
         }
     }
 
