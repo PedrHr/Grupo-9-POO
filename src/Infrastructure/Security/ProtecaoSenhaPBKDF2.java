@@ -192,3 +192,4 @@ public final class ProtecaoSenhaPBKDF2
                 .decode(dados);
     }
 }
+
