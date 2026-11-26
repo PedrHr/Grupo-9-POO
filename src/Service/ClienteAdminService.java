@@ -172,6 +172,67 @@ public final class ClienteAdminService {
         }
     }
 
+    /**
+     * Atualiza os dados cadastrais de um cliente.
+     *
+     * @param administrador administrador autenticado
+     * @param idCliente identificador do cliente
+     * @param nome novo nome
+     * @param cpf novo CPF
+     * @param endereco novo endereço
+     * @param email novo e-mail
+     * @return true se a atualização for concluída
+     * ou false caso o cliente não exista
+     * @throws SecurityException caso o acesso não seja autorizado
+     * @throws IllegalArgumentException caso os dados sejam inválidos
+     */
+    public boolean atualizarCliente(
+            Administrador administrador,
+            int idCliente,
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    ) {
+        administradorService.verificarSessao(
+                administrador);
+
+        if (idCliente <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Identificador de cliente inválido.");
+        }
+
+        String nomeNormalizado =
+                normalizarTexto(nome);
+
+        String cpfNormalizado =
+                normalizarCpf(cpf);
+
+        String enderecoNormalizado =
+                normalizarTexto(endereco);
+
+        String emailNormalizado =
+                normalizarTexto(email)
+                        .toLowerCase(Locale.ROOT);
+
+        validarDadosPessoais(
+                nomeNormalizado,
+                cpfNormalizado,
+                enderecoNormalizado,
+                emailNormalizado
+        );
+
+        return repository.atualizarCliente(
+                idCliente,
+                nomeNormalizado,
+                cpfNormalizado,
+                enderecoNormalizado,
+                emailNormalizado
+        );
+    }
+
+
 
     // Remove espaços desnecessários.
     private String normalizarTexto(String texto) {
