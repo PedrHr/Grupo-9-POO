@@ -20,50 +20,50 @@ public class ClienteDAO implements ClienteRepository {
             "SELECT IDCLIENTE, NOME, CPF, ENDERECO, EMAIL, SENHA FROM CLIENTE "
                     + "WHERE EMAIL = ? AND SENHA = ?";
 
+
     @Override
     public void inserirCliente(Cliente cliente) {
-        Objects.requireNonNull(cliente, "O cliente não pode ser nulo.");
 
-        boolean cadastroExecutado = false;
-        try (Connection conexao = ConexaoDAO.abrirConexao();
-             PreparedStatement stmt = conexao.prepareStatement(SQL_INSERIR, Statement.RETURN_GENERATED_KEYS)) {
+        Objects.requireNonNull(
+                cliente,
+                "O cliente não pode ser nulo.");
 
-            stmt.setString(1, cliente.getNome());
-            stmt.setString(2, cliente.getCpf());
-            stmt.setString(3, cliente.getEndereco());
-            stmt.setString(4, cliente.getEmail());
-            stmt.setString(5, cliente.getSenha());
+        boolean cadastroIniciado = false;
 
-            if (stmt.executeUpdate() != 1) {
-                throw new SQLException("O INSERT não cadastrou exatamente um cliente.");
-            }
-            cadastroExecutado = true;
+        try (Connection conexao =
+                     ConexaoDAO.abrirConexao()) {
 
-            try (ResultSet chavesGeradas = stmt.getGeneratedKeys()) {
-                if (!chavesGeradas.next()) {
-                    throw new SQLException("O banco não retornou o identificador do cliente cadastrado.");
-                }
+            cadastroIniciado = true;
 
-                int idGerado = chavesGeradas.getInt(1);
-                if (idGerado <= 0) {
-                    throw new SQLException("O banco retornou um identificador de cliente inválido.");
-                }
-                cliente.setIdCliente(idGerado);
-            }
+            int idGerado = inserirComConexao(
+                    conexao, cliente);
+
+            cliente.setIdCliente(idGerado);
+
         } catch (SQLException e) {
+
             if ("23000".equals(e.getSQLState())) {
                 throw new RepositoryException(
-                        "Não foi possível cadastrar o cliente porque o CPF ou e-mail já está cadastrado, ou algum dado viola uma restrição do banco.",
+                        "Não foi possível cadastrar o cliente. "
+                                + "Verifique se o CPF ou e-mail "
+                                + "já está cadastrado.",
                         e
                 );
             }
 
-            String mensagem = cadastroExecutado
-                    ? "O cadastro pode ter sido concluído, mas não foi possível confirmar todos os dados. Consulte o cadastro pelo CPF ou e-mail antes de tentar novamente."
-                    : "Não foi possível cadastrar o cliente. Verifique a conexão e os dados informados.";
-            throw new RepositoryException(mensagem, e, cadastroExecutado);
+            String mensagem = cadastroIniciado
+                    ? "Não foi possível confirmar o cadastro. "
+                      + "Consulte os dados antes de tentar novamente."
+                    : "Não foi possível cadastrar o cliente.";
+
+            throw new RepositoryException(
+                    mensagem,
+                    e,
+                    cadastroIniciado
+            );
         }
     }
+
 
     @Override
     public Cliente buscarCliente(String email, String senha) {
@@ -95,4 +95,58 @@ public class ClienteDAO implements ClienteRepository {
             throw new RepositoryException("Não foi possível consultar o cadastro. Tente novamente.", e);
         }
     }
+
+
+    /**
+     * Insere um cliente utilizando uma conexão existente.
+     * O gerenciamento da transação é responsabilidade
+     * do método que realiza a chamada.
+     *
+     * @param conexao conexão JDBC existente
+     * @param cliente cliente que será cadastrado
+     * @return identificador gerado pelo banco
+     * @throws SQLException caso a inserção falhe
+     */
+    static int inserirComConexao(
+            Connection conexao,
+            Cliente cliente
+    ) throws SQLException {
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(
+                             SQL_INSERIR,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            stmt.setString(1, cliente.getNome());
+            stmt.setString(2, cliente.getCpf());
+            stmt.setString(3, cliente.getEndereco());
+            stmt.setString(4, cliente.getEmail());
+            stmt.setString(5, cliente.getSenha());
+
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException(
+                        "O INSERT não cadastrou exatamente um cliente.");
+            }
+
+            try (ResultSet chavesGeradas =
+                         stmt.getGeneratedKeys()) {
+
+                if (!chavesGeradas.next()) {
+                    throw new SQLException(
+                            "O banco não retornou o identificador "
+                                    + "do cliente cadastrado.");
+                }
+
+                int idGerado = chavesGeradas.getInt(1);
+
+                if (idGerado <= 0) {
+                    throw new SQLException(
+                            "Identificador de cliente inválido.");
+                }
+
+                return idGerado;
+            }
+        }
+    }
+
 }
