@@ -5,7 +5,6 @@ import Controller.ContaCorrenteController;
 import Controller.ContaPoupancaController;
 import Controller.TransacaoController;
 import Model.Cliente;
-import Model.Conta;
 import Model.ContaCorrente;
 import Model.ContaPoupanca;
 import Repository.RepositoryException;
@@ -15,7 +14,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class panelRegistro extends JFrame {
+public class PanelRegistro extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
@@ -43,7 +42,7 @@ public class panelRegistro extends JFrame {
     private ButtonGroup grupoConta;
 
     @SuppressWarnings("this-escape")
-    public panelRegistro(
+    public PanelRegistro(
             ClienteController clienteController,
             ContaCorrenteController contaCorrenteController,
             ContaPoupancaController contaPoupancaController,

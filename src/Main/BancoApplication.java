@@ -15,6 +15,7 @@ import Repository.ContaCorrenteRepository;
 import Repository.ExtratoRepository;
 import Repository.TransferenciaRepository;
 import View.PanelLogin;
+import View.TemaVisual;
 
 import javax.swing.SwingUtilities;
 
@@ -32,6 +33,7 @@ public final class BancoApplication {
     }
 
     private static void iniciar() {
+        TemaVisual.aplicar();
         // Adaptadores de persistência (detalhes externos).
         ClienteRepository clienteRepository = new ClienteDAO();
         ContaCorrenteRepository contaRepository = ContaDAOFactory.criar();

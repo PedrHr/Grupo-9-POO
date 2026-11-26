@@ -2,7 +2,6 @@ package View;
 
 import Controller.TransacaoController;
 import Model.Cliente;
-import Model.Conta;
 import Model.Transacao;
 import Model.ContaCorrente;
 
