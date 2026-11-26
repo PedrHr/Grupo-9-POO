@@ -102,8 +102,7 @@ public final class ClienteAdminService {
                 cliente, conta);
     }
 
-
-    // Valida os dados antes de acessar o repositório.
+    // Valida os dados específicos do cadastro.
     private void validarDadosCadastro(
             String nome,
             String cpf,
@@ -112,12 +111,45 @@ public final class ClienteAdminService {
             String senha,
             Conta.TipoConta tipoConta
     ) {
-        if (nome.isBlank() || nome.length() > 100) {
+        validarDadosPessoais(
+                nome,
+                cpf,
+                endereco,
+                email
+        );
+
+        if (senha == null
+                || senha.isBlank()
+                || senha.length() > 45) {
+
+            throw new IllegalArgumentException(
+                    "Informe uma senha "
+                            + "com até 45 caracteres.");
+        }
+
+        if (tipoConta == null) {
+
+            throw new IllegalArgumentException(
+                    "Selecione o tipo de conta.");
+        }
+    }
+
+    // Valida os dados compartilhados pelo cadastro e edição.
+    private void validarDadosPessoais(
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    ) {
+        if (nome.isBlank()
+                || nome.length() > 100) {
+
             throw new IllegalArgumentException(
                     "Informe um nome com até 100 caracteres.");
         }
 
         if (!cpf.matches("\\d{11}")) {
+
             throw new IllegalArgumentException(
                     "O CPF deve conter 11 dígitos.");
         }
@@ -138,21 +170,8 @@ public final class ClienteAdminService {
                     "Informe um e-mail válido "
                             + "com até 45 caracteres.");
         }
-
-        if (senha == null
-                || senha.isBlank()
-                || senha.length() > 45) {
-
-            throw new IllegalArgumentException(
-                    "Informe uma senha "
-                            + "com até 45 caracteres.");
-        }
-
-        if (tipoConta == null) {
-            throw new IllegalArgumentException(
-                    "Selecione o tipo de conta.");
-        }
     }
+
 
     // Remove espaços desnecessários.
     private String normalizarTexto(String texto) {
