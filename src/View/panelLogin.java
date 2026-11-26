@@ -1,6 +1,7 @@
 package View;
 
 import Controller.clienteController;
+import Controller.contaCorrenteController;
 import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
@@ -140,9 +141,12 @@ public class panelLogin extends JFrame {
                 if (cliente == null) {
                     JOptionPane.showMessageDialog(null, "Senha ou email incorretos");
                 } else {
-                    Conta conta = controllCliente.buscarContaCliente(cliente);
+                    contaCorrenteController controllConta = new contaCorrenteController();
+                    Conta conta = controllConta.buscarContaCliente(cliente);
 
-                    if (cliente != null && conta.getTipoConta() == Conta.TipoConta.CORRENTE) {
+                    if (conta == null) {
+                        JOptionPane.showMessageDialog(null, "Não foi possível localizar uma conta para este cliente.");
+                    } else if (conta.getTipoConta() == Conta.TipoConta.CORRENTE) {
                         dispose();
                         contaCorrente contaC = (contaCorrente) conta;
                         panelConta.exibir(cliente, contaC);

@@ -1,5 +1,6 @@
 package Controller;
 import Model.Cliente;
+import Model.Conta;
 import ModelDAO.clienteDAO;
 import ModelDAO.ClienteRepository;
 
@@ -22,4 +23,6 @@ public class clienteController {
      return clienteRepository.buscarCliente(emailCliente, senhaCliente);
 
     }
+
+
 }

@@ -1,37 +1,38 @@
 package Controller;
 
 import Model.Cliente;
-import Model.Transacao;
-import Model.contaCorrente;
-import ModelDAO.clienteDAO;
-import ModelDAO.contaDAO;
 import Model.Conta;
+import Model.contaCorrente;
+import ModelDAO.ContaDAOFactory;
+import ModelDAO.contaDAO;
 
+/** Encaminha as operações da conta corrente para a camada de persistência. */
 public class contaCorrenteController {
-    private contaDAO contaDAO;
+
+    private final contaDAO contaDAO = ContaDAOFactory.criar();
 
     public void inserirConta(contaCorrente contaCorrente) {
-        contaDAO contaDAO = new contaDAO();
         contaDAO.inserirConta(contaCorrente);
     }
 
-    public String inserirDeposito(contaCorrente ContaCorrente) {
-        contaDAO contaDAO = new contaDAO();
-        return contaDAO.inserirDeposito(ContaCorrente);
+    public String inserirDeposito(contaCorrente contaCorrente) {
+        return contaDAO.inserirDeposito(contaCorrente);
     }
 
-    public String sacarValor(contaCorrente ContaCorrente) {
-        contaDAO contaDAO = new contaDAO();
-        return contaDAO.sacarValor(ContaCorrente);
+    public String sacarValor(contaCorrente contaCorrente) {
+        return contaDAO.sacarValor(contaCorrente);
     }
 
-    public String adicionarChaveTransacao(contaCorrente ContaCorrente) {
-        contaDAO contaDAO = new contaDAO();
-        return contaDAO.adicionarChaveTransacao(ContaCorrente);
+    public String adicionarChaveTransacao(contaCorrente contaCorrente) {
+        return contaDAO.adicionarChaveTransacao(contaCorrente);
     }
 
     public String avisoSaldoInsuficiente() {
         return "Seu saldo é insuficiente para prosseguir com a operação";
+    }
+
+    public Conta buscarContaCliente(Cliente cliente) {
+        return contaDAO.buscarConta(cliente);
     }
 
     public double getSaldoInicial() {

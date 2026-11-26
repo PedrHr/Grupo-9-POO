@@ -60,13 +60,31 @@ sobre valor, conta de origem, conta de destino e data/hora.
 ### Classes DAO
 As classes DAO são responsáveis pela comunicação entre o sistema e o
 banco de dados, realizando operações de consulta, inserção e atualização.
+A classe `transacaoDAO` concentra as consultas e gravações necessárias à
+persistência das transferências.
+
+### Services
+A classe `TransferenciaService` coordena o caso de uso de transferência e
+valida suas regras de negócio. Ela utiliza o DAO para executar as operações
+necessárias no banco, mantendo essas regras fora da interface gráfica.
+
+### Persistência dos tipos de conta
+A interface `ContaDetalheDAO` define as operações específicas de persistência
+de cada modalidade. `ContaCorrenteDetalheDAO` e `ContaPoupancaDetalheDAO`
+implementam esse contrato. `contaDAO` trabalha com a abstração, enquanto
+`ContaDAOFactory` registra as implementações disponíveis.
+Para adicionar outra modalidade, deve-se criar uma implementação de
+`ContaDetalheDAO` e registrá-la na fábrica, sem adicionar novos `if` ou
+`instanceof` em `contaDAO`.
 
 ### Controllers
 Realizam a intermediação das operações entre a interface do sistema,
-as entidades e a camada de persistência.
+os serviços e a camada de persistência.
 
 ### Views
-Contêm as interfaces gráficas desenvolvidas com Java Swing.
+Contêm as interfaces gráficas desenvolvidas com Java Swing. A tela
+`panelTransacao` coleta os dados, solicita a transferência ao controller e
+apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ---
 
@@ -106,3 +124,12 @@ Contêm as interfaces gráficas desenvolvidas com Java Swing.
 | Swing | Interfaces gráficas desenvolvidas com componentes como `JFrame`, `JDialog`, `JButton`, `JTextField` e `JOptionPane` |
 | Data e Hora | Uso de `LocalDateTime` para registrar a data e hora das transações                             |
 
+## 6. Exemplos de SRP e OCP
+
+- **SRP:** `TransferenciaService` coordena as regras do caso de uso de transferência;
+  `transacaoDAO` executa as consultas e gravações. `panelTransacao` fica responsável
+  pela coleta dos campos e pela apresentação do resultado.
+- **OCP:** `contaDAO` delega os detalhes de cada modalidade à interface
+  `ContaDetalheDAO`. As implementações `ContaCorrenteDetalheDAO` e
+  `ContaPoupancaDetalheDAO` podem ser estendidas com uma nova estratégia registrada
+  em `ContaDAOFactory`, sem alterar a lógica central de `contaDAO`.

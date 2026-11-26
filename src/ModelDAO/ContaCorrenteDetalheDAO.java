@@ -1,0 +1,84 @@
+package ModelDAO;
+
+import Model.Cliente;
+import Model.Conta;
+import Model.contaCorrente;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+
+/** Persistência dos atributos exclusivos de uma conta corrente. */
+public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
+
+    @Override
+    public boolean atende(Conta conta) {
+        return conta instanceof contaCorrente;
+    }
+
+    @Override
+    public boolean atendeTipoConta(Conta.TipoConta tipoConta) {
+        return tipoConta == Conta.TipoConta.CORRENTE;
+    }
+
+    @Override
+    public void inserir(Connection conexao, Conta conta) throws SQLException {
+        contaCorrente corrente = (contaCorrente) conta;
+        String sql = "INSERT INTO CONTACORRENTE (IDCONTACORRENTE, LIMITECREDITO, CHAVETRANSACAO) " +
+                "VALUES (?, ?, ?)";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, corrente.getNumeroConta());
+            stmt.setDouble(2, corrente.getLimiteCredito());
+            definirChave(stmt, 3, corrente.getChaveTransacao());
+            stmt.executeUpdate();
+        }
+    }
+
+    @Override
+    public void atualizar(Connection conexao, Conta conta) throws SQLException {
+        contaCorrente corrente = (contaCorrente) conta;
+        String sql = "UPDATE CONTACORRENTE SET LIMITECREDITO = ?, CHAVETRANSACAO = ? " +
+                "WHERE IDCONTACORRENTE = ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setDouble(1, corrente.getLimiteCredito());
+            definirChave(stmt, 2, corrente.getChaveTransacao());
+            stmt.setInt(3, corrente.getNumeroConta());
+
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException("Não foi possível atualizar os dados da conta corrente.");
+            }
+        }
+    }
+
+    @Override
+    public Conta buscar(Connection conexao, int numeroConta, double saldoAtual, Cliente cliente)
+            throws SQLException {
+        String sql = "SELECT LIMITECREDITO, CHAVETRANSACAO FROM CONTACORRENTE WHERE IDCONTACORRENTE = ?";
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, numeroConta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+
+                contaCorrente conta = new contaCorrente(saldoAtual, Conta.TipoConta.CORRENTE, cliente);
+                conta.setNumeroConta(numeroConta);
+                conta.setLimiteCredito(rs.getDouble("LIMITECREDITO"));
+                conta.setChaveTransacao(rs.getLong("CHAVETRANSACAO"));
+                return conta;
+            }
+        }
+    }
+
+    private void definirChave(PreparedStatement stmt, int indice, long chave) throws SQLException {
+        if (chave > 0) {
+            stmt.setLong(indice, chave);
+        } else {
+            stmt.setNull(indice, Types.BIGINT);
+        }
+    }
+}

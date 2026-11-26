@@ -231,7 +231,7 @@ public class panelRegistro extends JFrame {
                     contaCorrente corrente = new contaCorrente(Conta.TipoConta.CORRENTE, cliente);
                     contaCorrenteController controlCorrente = new contaCorrenteController();
                     controlCorrente.inserirConta(corrente);
-                    JOptionPane.showMessageDialog(null, "Conta corrente registrada com sucesso");
+                    JOptionPane.showMessageDialog(null, "Conta registrada com sucesso");
                 } else {
                     contaPoupancaController contaPoupanca = new contaPoupancaController();
                     contaPoupanca poupanca = new contaPoupanca(Conta.TipoConta.POUPANCA, cliente);

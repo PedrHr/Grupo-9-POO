@@ -4,15 +4,12 @@ import Controller.exceptionsController;
 
 import java.awt.*;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import javax.swing.*;
 
 import Controller.transacaoController;
 import Model.Transacao;
 import Model.contaCorrente;
 
-
-import static View.panelConta.interfaceConta;
 
 public class panelTransacao extends JDialog {
 
@@ -89,23 +86,29 @@ public class panelTransacao extends JDialog {
                     int contaOrigem = Integer.parseInt(strOrigem);
                     long contaDestino = Long.parseLong(strDestino);
 
-                    // MOMENTO EM QUE A TRANSAÇÃO FOI EFETUADA
                     LocalDateTime dataTransacao = LocalDateTime.now();
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-                    String dataFormatada = dataTransacao.format(formatter);
+                    Transacao transacao = new Transacao(
+                            valorTransacao,
+                            contaOrigem,
+                            contaDestino,
+                            dataTransacao
+                    );
 
-                    if (contaC.getSaldoAtual() >= valorTransacao) {
+                    transacaoController controller = new transacaoController();
+                    String resultado = controller.adicionarTransacao(transacao);
+                    boolean transferenciaConcluida = "Transação realizada com sucesso.".equals(resultado);
 
-                        Transacao transacao = new Transacao(valorTransacao, contaOrigem, contaDestino, dataTransacao);
-                        transacaoController transacaoController = new transacaoController();
-                        transacaoController.adicionarTransacao(transacao);
-
+                    if (transferenciaConcluida) {
                         JOptionPane.showMessageDialog(this, transacao.gerarRelatorio());
+                        dispose();
                     } else {
-                        JOptionPane.showMessageDialog(this, "Saldo insuficiente");
+                        JOptionPane.showMessageDialog(
+                                this,
+                                resultado,
+                                "Não foi possível realizar a transferência",
+                                JOptionPane.WARNING_MESSAGE
+                        );
                     }
-
-                    dispose(); // Fecha o diálogo após o envio
 
                 } catch (NumberFormatException ex) {
                     JOptionPane.showMessageDialog(

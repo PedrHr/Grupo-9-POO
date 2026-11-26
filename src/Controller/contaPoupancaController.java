@@ -1,28 +1,25 @@
 package Controller;
 
-import Model.Cliente;
-import Model.contaCorrente;
-import Model.contaPoupanca;
-import ModelDAO.clienteDAO;
-import ModelDAO.contaDAO;
 import Model.Conta;
+import Model.contaPoupanca;
+import ModelDAO.ContaDAOFactory;
+import ModelDAO.contaDAO;
 
+/** Encaminha as operações da conta poupança para a camada de persistência. */
 public class contaPoupancaController {
-    private contaDAO contaDAO;
+
+    private final contaDAO contaDAO = ContaDAOFactory.criar();
 
     public void inserirConta(contaPoupanca contaPoupanca) {
-        contaDAO contaDAO = new contaDAO();
         contaDAO.inserirConta(contaPoupanca);
     }
 
-    public String inserirDeposito(contaPoupanca ContaP) {
-        contaDAO contaDAO = new contaDAO();
-        return contaDAO.inserirDeposito(ContaP);
+    public String inserirDeposito(contaPoupanca contaPoupanca) {
+        return contaDAO.inserirDeposito(contaPoupanca);
     }
 
-    public String sacarValor(contaPoupanca ContaP) {
-        contaDAO contaDAO = new contaDAO();
-        return contaDAO.sacarValor(ContaP);
+    public String sacarValor(contaPoupanca contaPoupanca) {
+        return contaDAO.sacarValor(contaPoupanca);
     }
 
     public String avisoSaldoInsuficiente() {
@@ -32,6 +29,4 @@ public class contaPoupancaController {
     public double getSaldoInicial() {
         return 0;
     }
-
 }
-
