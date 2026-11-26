@@ -172,6 +172,11 @@ public final class PanelAdmin extends JFrame {
                 this::limparPesquisa);
 
         menuLateral.adicionarOpcao(
+                "Cadastrar cliente",
+                false,
+                this::abrirCadastroCliente);
+
+        menuLateral.adicionarOpcao(
                 "Atualizar listagem",
                 false,
                 this::carregarClientes);
@@ -662,8 +667,11 @@ public final class PanelAdmin extends JFrame {
 
         btnCadastrar.setEnabled(false);
 
+        btnCadastrar.addActionListener(
+                e -> abrirCadastroCliente());
+
         btnCadastrar.setToolTipText(
-                "Formulário será implementado posteriormente");
+                "Cadastrar um novo cliente e sua conta");
 
         btnEditar = new JButton("Editar");
 
@@ -704,6 +712,30 @@ public final class PanelAdmin extends JFrame {
                 botoes, BorderLayout.EAST);
 
         return painel;
+    }
+
+    // Abre o formulário de cadastro administrativo.
+    private void abrirCadastroCliente() {
+
+        if (carregando || !dadosDisponiveis) {
+            return;
+        }
+
+        boolean atualizarListagem =
+                DialogoCadastroCliente.exibir(
+                        this,
+                        administrador,
+                        clienteController
+                );
+
+        if (atualizarListagem) {
+
+            dadosDisponiveis = false;
+
+            campoPesquisa.setText("");
+
+            carregarClientes();
+        }
     }
 
     // Consulta todos os clientes cadastrados.
@@ -1056,27 +1088,36 @@ public final class PanelAdmin extends JFrame {
         atualizarEstadoBotoes();
     }
 
+
     // Controla a disponibilidade das operações.
     private void atualizarEstadoBotoes() {
 
-        if (btnExcluir == null || tabela == null) {
+        if (btnCadastrar == null
+                || btnEditar == null
+                || btnExcluir == null
+                || tabela == null) {
+
             return;
         }
 
         boolean possuiSelecao =
                 tabela.getSelectedRow() != -1;
 
+        boolean operacoesDisponiveis =
+                !carregando && dadosDisponiveis;
+
+        btnCadastrar.setEnabled(
+                operacoesDisponiveis);
+
         btnExcluir.setEnabled(
-                !carregando
-                        && dadosDisponiveis
+                operacoesDisponiveis
                         && possuiSelecao);
 
-        // Serão habilitados após a implementação
-        // dos formulários de cadastro e edição.
-        btnCadastrar.setEnabled(false);
-
+        // Será habilitado após a implementação
+        // do formulário de edição.
         btnEditar.setEnabled(false);
     }
+
 
     // Trata falhas ocorridas durante as consultas.
     private void tratarFalhaConsulta(
