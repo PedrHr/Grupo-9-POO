@@ -23,13 +23,33 @@ public class MenuLateral extends JPanel {
     private final JButton btnSair;
 
     /**
-     * Inicializa o menu lateral.
+     * Inicializa o menu lateral com o texto padrão de saída.
      *
      * @param tituloMenu título da seção de navegação
-     * @param acaoSair ação executada ao clicar em sair
+     * @param acaoSair ação executada ao sair
      */
     public MenuLateral(
             String tituloMenu,
+            Runnable acaoSair
+    ) {
+        this(
+                tituloMenu,
+                "Sair do sistema",
+                acaoSair
+        );
+    }
+
+    /**
+     * Inicializa o menu lateral com um texto
+     * personalizado para o botão de saída.
+     *
+     * @param tituloMenu título da seção de navegação
+     * @param textoSair texto do botão de saída
+     * @param acaoSair ação executada ao sair
+     */
+    public MenuLateral(
+            String tituloMenu,
+            String textoSair,
             Runnable acaoSair
     ) {
         super(new BorderLayout());
@@ -48,14 +68,14 @@ public class MenuLateral extends JPanel {
 
         add(painelOpcoes, BorderLayout.CENTER);
 
-        btnSair = criarBotao(
-                "Sair do sistema", false);
+        btnSair = criarBotao(textoSair, false);
 
         btnSair.addActionListener(
                 e -> acaoSair.run());
 
         add(criarRodape(), BorderLayout.SOUTH);
     }
+
 
     // Cria a identidade visual do menu.
     private JPanel criarIdentidade() {
