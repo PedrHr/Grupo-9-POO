@@ -17,6 +17,7 @@ public final class AdministradorService {
 
     private final AdministradorRepository administradorRepository;
     private final ProtecaoSenha protecaoSenha;
+    private Administrador administradorAutenticado;
 
     /**
      * Inicializa o serviço de autenticação administrativa.
@@ -38,18 +39,35 @@ public final class AdministradorService {
     }
 
     /**
-     * Autentica um administrador utilizando seu e-mail e senha.
+     * Verifica se o administrador possui uma sessão ativa.
      *
-     * @param email e-mail informado pelo administrador
-     * @param senha senha informada pelo administrador
-     * @return administrador autenticado ou null caso
-     * as credenciais sejam inválidas
-     * @throws Repository.RepositoryException caso a consulta falhe
+     * @param administrador administrador que solicita a operação
+     * @throws SecurityException caso não esteja autorizado
      */
-    public Administrador autenticar(
+    public synchronized void verificarSessao(
+            Administrador administrador
+    ) {
+        if (administrador == null
+                || administrador != administradorAutenticado) {
+
+            throw new SecurityException(
+                    "Acesso administrativo não autorizado.");
+        }
+    }
+
+    /**
+     * Autentica um administrador e inicia sua sessão.
+     *
+     * @param email e-mail informado
+     * @param senha senha informada
+     * @return administrador autenticado ou null
+     */
+    public synchronized Administrador autenticar(
             String email,
             char[] senha
     ) {
+        administradorAutenticado = null;
+
         if (!credenciaisPreenchidas(email, senha)) {
             return null;
         }
@@ -73,8 +91,12 @@ public final class AdministradorService {
             return null;
         }
 
-        return credenciais.getAdministrador();
+        administradorAutenticado =
+                credenciais.getAdministrador();
+
+        return administradorAutenticado;
     }
+
 
     // Verifica se as credenciais foram preenchidas.
     private boolean credenciaisPreenchidas(
@@ -91,5 +113,12 @@ public final class AdministradorService {
     // Padroniza o e-mail utilizado na consulta.
     private String normalizarEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Encerra a sessão administrativa atual.
+     */
+    public synchronized void encerrarSessao() {
+        administradorAutenticado = null;
     }
 }
