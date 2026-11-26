@@ -192,7 +192,7 @@ public class PanelPoupanca extends JFrame {
         labelStatus.setForeground(
                 TemaVisual.TEXTO_SECUNDARIO);
 
-        adicionarSecao(
+        ComponentesVisuais.adicionarSecao(
                 painel, labelStatus, gbc, 0);
 
         gbc.weighty = 1;
