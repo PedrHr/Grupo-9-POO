@@ -533,7 +533,7 @@ public class PanelRegistro extends JFrame {
         boolean valido = true;
 
         if (nomeCliente.isEmpty()) {
-            erroNome.setText("Preencha o nome.");
+            erroNome.setText(MensagensValidacao.campoObrigatorio("nome"));
             valido = false;
 
         } else if (nomeCliente.matches(".*\\d.*")) {
@@ -546,7 +546,7 @@ public class PanelRegistro extends JFrame {
         }
 
         if (cpfCliente.isEmpty()) {
-            erroCpf.setText("Preencha o CPF.");
+            erroCpf.setText(MensagensValidacao.campoObrigatorio("CPF"));
             valido = false;
 
         } else if (cpfCliente.matches(".*[a-zA-Z].*")) {
@@ -556,22 +556,22 @@ public class PanelRegistro extends JFrame {
         } else if (cpfCliente.replaceAll(
                 "[^0-9]", "").length() != 11) {
 
-            erroCpf.setText("O CPF deve conter 11 dígitos.");
+            erroCpf.setText(MensagensValidacao.cpfInvalido());
             valido = false;
         }
 
         if (enderecoCliente.isEmpty()) {
-            erroEndereco.setText("Preencha o endereço.");
+            erroEndereco.setText(MensagensValidacao.campoObrigatorio("endereço"));
             valido = false;
         }
 
         if (emailCliente.isEmpty()) {
-            erroEmail.setText("Preencha o e-mail.");
+            erroEmail.setText(MensagensValidacao.campoObrigatorio("e-mail"));
             valido = false;
         }
 
         if (senhaCliente.isEmpty()) {
-            erroSenha.setText("Preencha a senha.");
+            erroSenha.setText(MensagensValidacao.campoObrigatorio("senha"));
             valido = false;
         }
 
@@ -642,11 +642,10 @@ public class PanelRegistro extends JFrame {
 
                             cadastroConcluido = true;
 
-                            JOptionPane.showMessageDialog(
+                            DialogoMensagem.sucesso(
                                     PanelRegistro.this,
-                                    "Sua conta foi criada com sucesso!",
                                     "Cadastro concluído",
-                                    JOptionPane.INFORMATION_MESSAGE
+                                    "Sua conta foi criada com sucesso!"
                             );
 
                         } catch (InterruptedException ex) {
