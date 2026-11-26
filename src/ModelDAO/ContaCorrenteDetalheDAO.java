@@ -2,7 +2,7 @@ package ModelDAO;
 
 import Model.Cliente;
 import Model.Conta;
-import Model.contaCorrente;
+import Model.ContaCorrente;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,7 +15,7 @@ public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public boolean atende(Conta conta) {
-        return conta instanceof contaCorrente;
+        return conta instanceof ContaCorrente;
     }
 
     @Override
@@ -25,7 +25,7 @@ public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public void inserir(Connection conexao, Conta conta) throws SQLException {
-        contaCorrente corrente = (contaCorrente) conta;
+        ContaCorrente corrente = (ContaCorrente) conta;
         String sql = "INSERT INTO CONTACORRENTE (IDCONTACORRENTE, LIMITECREDITO, CHAVETRANSACAO) " +
                 "VALUES (?, ?, ?)";
 
@@ -39,7 +39,7 @@ public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public void atualizar(Connection conexao, Conta conta) throws SQLException {
-        contaCorrente corrente = (contaCorrente) conta;
+        ContaCorrente corrente = (ContaCorrente) conta;
         String sql = "UPDATE CONTACORRENTE SET LIMITECREDITO = ?, CHAVETRANSACAO = ? " +
                 "WHERE IDCONTACORRENTE = ?";
 
@@ -62,10 +62,10 @@ public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
             stmt.setInt(1, numeroConta);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (!rs.next()) {
-                    return null;
+                    throw new SQLException("Os detalhes da conta não foram encontrados.");
                 }
 
-                contaCorrente conta = new contaCorrente(saldoAtual, cliente);
+                ContaCorrente conta = new ContaCorrente(saldoAtual, cliente);
                 conta.setNumeroConta(numeroConta);
                 conta.setLimiteCredito(rs.getDouble("LIMITECREDITO"));
                 conta.setChaveTransacao(rs.getLong("CHAVETRANSACAO"));

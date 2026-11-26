@@ -1,22 +1,23 @@
 package View;
 
-import Controller.contaCorrenteController;
-import Controller.transacaoController;
+import Controller.ContaCorrenteController;
+import Controller.TransacaoController;
 import Model.Cliente;
 import Model.Conta;
-import Model.contaCorrente;
+import Model.ContaCorrente;
+import Repository.RepositoryException;
 import java.awt.*;
 import javax.swing.*;
 
-public class panelConta {
+public class PanelConta {
 
     static JFrame interfaceConta;
 
     public static void exibir(
             Cliente cliente,
-            contaCorrente ContaCorrente,
-            contaCorrenteController contaController,
-            transacaoController transacaoController
+            ContaCorrente contaCorrente,
+            ContaCorrenteController contaController,
+            TransacaoController transacaoController
     ) {
         if (interfaceConta == null) {
             interfaceConta = new JFrame("Conta Corrente");
@@ -50,7 +51,7 @@ public class panelConta {
             labelSaldo.setFont(new Font("Arial", Font.BOLD, 14));
             painel.add(labelSaldo);
 
-            JTextField campoSaldo = new JTextField(String.valueOf(ContaCorrente.getSaldoAtual()));
+            JTextField campoSaldo = new JTextField(String.valueOf(contaCorrente.getSaldoAtual()));
             campoSaldo.setBounds(160, 123, 250, 30);
             campoSaldo.setEditable(false);
             campoSaldo.setBackground(new Color(225, 230, 238));
@@ -63,7 +64,7 @@ public class panelConta {
             labelLimite.setFont(new Font("Arial", Font.BOLD, 14));
             painel.add(labelLimite);
 
-            JTextField campoLimiteCredito = new JTextField(String.valueOf(ContaCorrente.getLimiteCredito()));
+            JTextField campoLimiteCredito = new JTextField(String.valueOf(contaCorrente.getLimiteCredito()));
             campoLimiteCredito.setBounds(160, 168, 250, 30);
             campoLimiteCredito.setEditable(false);
             campoLimiteCredito.setBackground(new Color(225, 230, 238));
@@ -75,7 +76,7 @@ public class panelConta {
             labelChave.setFont(new Font("Arial", Font.BOLD, 14));
             painel.add(labelChave);
 
-            JTextField campoChaveTransacao = new JTextField(String.valueOf(ContaCorrente.getChaveTransacao()));
+            JTextField campoChaveTransacao = new JTextField(String.valueOf(contaCorrente.getChaveTransacao()));
             campoChaveTransacao.setBounds(160, 213, 250, 30);
             campoChaveTransacao.setEditable(false);
             campoChaveTransacao.setBackground(new Color(225, 230, 238));
@@ -160,57 +161,75 @@ public class panelConta {
             botaoVerExtrato.setFocusPainted(false);
             painel.add(botaoVerExtrato);
 
-            //AÇÔES DE BOTÕES
+            // Ações dos botões
             // AÇÃO DO BOTÃO REALIZAR TRANSAÇÃO (Abre a tela mantendo a atual aberta)
             botaoRealizarTransacao.addActionListener(e -> {
-                new panelTransacao(interfaceConta, ContaCorrente, transacaoController).setVisible(true);
+                new PanelTransacao(interfaceConta, contaCorrente, transacaoController).setVisible(true);
 
 
             });
 
             botaoEnviarDeposito.addActionListener(e -> {
-                double deposito = Double.parseDouble(campoDepositar.getText());
-                String mensagem = contaController.depositar(ContaCorrente, deposito);
-                JOptionPane.showMessageDialog(null, mensagem);
+                try {
+                    double deposito = Double.parseDouble(campoDepositar.getText().trim());
+                    String mensagem = contaController.depositar(contaCorrente, deposito);
+                    JOptionPane.showMessageDialog(null, mensagem);
 
-                interfaceConta.dispose();
-                interfaceConta = null;
-                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
-                if (contaAtualizada instanceof contaCorrente correnteAtualizada) {
-                    exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                    interfaceConta.dispose();
+                    interfaceConta = null;
+                    Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                    if (contaAtualizada instanceof ContaCorrente correnteAtualizada) {
+                        exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                    }
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(interfaceConta, "Informe um valor numérico válido.",
+                            "Valor inválido", JOptionPane.WARNING_MESSAGE);
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(interfaceConta, "realizar o depósito", ex);
+                    atualizarSeResultadoIndeterminado(cliente, contaController, transacaoController, ex);
                 }
             });
 
             btnSacar.addActionListener(e -> {
-                double saque = Double.parseDouble(campoSacar.getText());
-                String mensagem = contaController.sacar(ContaCorrente, saque);
-                JOptionPane.showMessageDialog(null, mensagem);
+                try {
+                    double saque = Double.parseDouble(campoSacar.getText().trim());
+                    String mensagem = contaController.sacar(contaCorrente, saque);
+                    JOptionPane.showMessageDialog(null, mensagem);
 
-                interfaceConta.dispose();
-                interfaceConta = null;
-                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
-                if (contaAtualizada instanceof contaCorrente correnteAtualizada) {
-                    exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                    interfaceConta.dispose();
+                    interfaceConta = null;
+                    Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                    if (contaAtualizada instanceof ContaCorrente correnteAtualizada) {
+                        exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                    }
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(interfaceConta, "Informe um valor numérico válido.",
+                            "Valor inválido", JOptionPane.WARNING_MESSAGE);
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(interfaceConta, "realizar o saque", ex);
+                    atualizarSeResultadoIndeterminado(cliente, contaController, transacaoController, ex);
                 }
             });
 
             botaoGerarChave.addActionListener(e -> {
+                try {
+                    String mensagem = contaController.adicionarChaveTransacao(contaCorrente);
+                    JOptionPane.showMessageDialog(null, mensagem);
 
-                long chave = ContaCorrente.gerarChaveTransacao();
-                String msgChave = contaController.adicionarChaveTransacao(ContaCorrente);
-
-                JOptionPane.showMessageDialog(null, msgChave);
-
-                interfaceConta.dispose();
-                interfaceConta = null;
-                exibir(cliente, ContaCorrente, contaController, transacaoController);
+                    interfaceConta.dispose();
+                    interfaceConta = null;
+                    exibir(cliente, contaCorrente, contaController, transacaoController);
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(interfaceConta, "atualizar a chave de transação", ex);
+                    atualizarSeResultadoIndeterminado(cliente, contaController, transacaoController, ex);
+                }
             });
 
             botaoVerExtrato.addActionListener(e -> {
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                panelExtrato.exibir(ContaCorrente, cliente, transacaoController);
+                PanelExtrato.exibir(contaCorrente, cliente, transacaoController);
             });
 
 
@@ -226,4 +245,29 @@ public class panelConta {
     }
 
 
+
+    private static void atualizarSeResultadoIndeterminado(
+            Cliente cliente,
+            ContaCorrenteController contaController,
+            TransacaoController transacaoController,
+            RuntimeException erro
+    ) {
+        if (!(erro instanceof RepositoryException erroRepositorio)
+                || !erroRepositorio.isResultadoIndeterminado()) {
+            return;
+        }
+
+        try {
+            Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+            if (contaAtualizada instanceof ContaCorrente correnteAtualizada) {
+                if (interfaceConta != null) {
+                    interfaceConta.dispose();
+                }
+                interfaceConta = null;
+                exibir(cliente, correnteAtualizada, contaController, transacaoController);
+            }
+        } catch (RuntimeException erroConsulta) {
+            DialogoErro.exibir(interfaceConta, "atualizar os dados exibidos da conta", erroConsulta);
+        }
+    }
 }

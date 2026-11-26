@@ -8,12 +8,12 @@ import java.util.List;
 import java.util.Objects;
 
 /** Recebe solicitações da apresentação e as encaminha aos casos de uso e portas. */
-public class transacaoController {
+public class TransacaoController {
 
     private final TransferenciaService transferenciaService;
     private final ExtratoRepository extratoRepository;
 
-    public transacaoController(
+    public TransacaoController(
             TransferenciaService transferenciaService,
             ExtratoRepository extratoRepository
     ) {

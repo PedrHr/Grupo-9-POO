@@ -52,8 +52,8 @@ public interface ContaDetalheDAO {
      * @param numeroConta identificador da conta
      * @param saldoAtual saldo comum da conta
      * @param cliente proprietário da conta
-     * @return conta reconstruída ou null caso os detalhes não existam
-     * @throws SQLException caso a consulta falhe
+     * @return conta reconstruída
+     * @throws SQLException caso a consulta falhe ou os detalhes da conta estejam ausentes
      */
     Conta buscar(Connection conexao, int numeroConta, double saldoAtual, Cliente cliente) throws SQLException;
 }

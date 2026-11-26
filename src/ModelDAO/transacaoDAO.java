@@ -15,15 +15,30 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
 
-/** Implementação JDBC do contrato de persistência de transferências. */
-public class transacaoDAO implements TransferenciaRepository {
+/** Implementa as operações JDBC necessárias para uma transferência atômica. */
+public class TransacaoDAO implements TransferenciaRepository {
+
+    /* Cada thread mantém sua própria conexão durante o ciclo de uma transferência. */
+    private final ThreadLocal<Connection> conexaoTransacao = new ThreadLocal<>();
 
     @Override
     public void iniciarTransacao() {
-        executar("Não foi possível iniciar a transferência.", conexao -> {
+        if (conexaoTransacao.get() != null) {
+            throw new IllegalStateException("Já existe uma transferência em andamento nesta thread.");
+        }
+
+        Connection conexao = ConexaoDAO.abrirConexao();
+        try {
             conexao.setAutoCommit(false);
-            return null;
-        });
+            conexaoTransacao.set(conexao);
+        } catch (SQLException e) {
+            try {
+                conexao.close();
+            } catch (SQLException erroFechamento) {
+                e.addSuppressed(erroFechamento);
+            }
+            throw new RepositoryException("Não foi possível iniciar a transferência.", e);
+        }
     }
 
     @Override
@@ -32,8 +47,10 @@ public class transacaoDAO implements TransferenciaRepository {
             String sql = "SELECT IDCONTACORRENTE FROM CONTACORRENTE WHERE IDCONTACORRENTE = ?";
             try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
                 stmt.setInt(1, numeroConta);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    return rs.next() ? OptionalInt.of(rs.getInt("IDCONTACORRENTE")) : OptionalInt.empty();
+                try (ResultSet resultado = stmt.executeQuery()) {
+                    return resultado.next()
+                            ? OptionalInt.of(resultado.getInt("IDCONTACORRENTE"))
+                            : OptionalInt.empty();
                 }
             }
         });
@@ -45,8 +62,10 @@ public class transacaoDAO implements TransferenciaRepository {
             String sql = "SELECT IDCONTACORRENTE FROM CONTACORRENTE WHERE CHAVETRANSACAO = ?";
             try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
                 stmt.setLong(1, chaveTransacao);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    return rs.next() ? OptionalInt.of(rs.getInt("IDCONTACORRENTE")) : OptionalInt.empty();
+                try (ResultSet resultado = stmt.executeQuery()) {
+                    return resultado.next()
+                            ? OptionalInt.of(resultado.getInt("IDCONTACORRENTE"))
+                            : OptionalInt.empty();
                 }
             }
         });
@@ -62,9 +81,12 @@ public class transacaoDAO implements TransferenciaRepository {
             try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
                 stmt.setInt(1, numeroContaOrigem);
                 stmt.setInt(2, numeroContaDestino);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        saldos.put(rs.getInt("NUMEROCONTA"), rs.getBigDecimal("SALDOATUAL"));
+                try (ResultSet resultado = stmt.executeQuery()) {
+                    while (resultado.next()) {
+                        saldos.put(
+                                resultado.getInt("NUMEROCONTA"),
+                                resultado.getBigDecimal("SALDOATUAL")
+                        );
                     }
                 }
             }
@@ -88,7 +110,7 @@ public class transacaoDAO implements TransferenciaRepository {
 
     @Override
     public boolean creditarSaldo(int numeroConta, BigDecimal valor) {
-        return executar("Não foi possível creditar o saldo da conta de destino.", conexao -> {
+        return executar("Não foi possível creditar o saldo na conta de destino.", conexao -> {
             String sql = "UPDATE CONTA SET SALDOATUAL = SALDOATUAL + ? WHERE NUMEROCONTA = ?";
             try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
                 stmt.setBigDecimal(1, valor);
@@ -99,8 +121,8 @@ public class transacaoDAO implements TransferenciaRepository {
     }
 
     @Override
-    public void salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino) {
-        executar("Não foi possível registrar a transferência.", conexao -> {
+    public int salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino) {
+        return executar("Não foi possível registrar a transferência.", conexao -> {
             String sql = "INSERT INTO TRANSACAO (VALOR, CONTAORIGEM, CONTADestino, DATATRANSACAO) "
                     + "VALUES (?, ?, ?, ?)";
 
@@ -111,58 +133,87 @@ public class transacaoDAO implements TransferenciaRepository {
                 stmt.setTimestamp(4, Timestamp.valueOf(transacao.getDataTransacao()));
 
                 if (stmt.executeUpdate() != 1) {
-                    throw new SQLException("O registro da transferência não foi criado.");
+                    throw new SQLException("O INSERT não registrou exatamente uma transferência.");
                 }
 
-                try (ResultSet chaves = stmt.getGeneratedKeys()) {
-                    if (!chaves.next()) {
+                try (ResultSet chavesGeradas = stmt.getGeneratedKeys()) {
+                    if (!chavesGeradas.next()) {
                         throw new SQLException("O banco não retornou o código da transferência.");
                     }
-                    transacao.setIdTransacao(chaves.getInt(1));
+                    int idTransacao = chavesGeradas.getInt(1);
+                    if (idTransacao <= 0) {
+                        throw new SQLException("O banco retornou um identificador de transferência inválido.");
+                    }
+                    return idTransacao;
                 }
             }
-            return null;
         });
     }
 
     @Override
     public void confirmarTransacao() {
-        executar("Não foi possível confirmar a transferência.", conexao -> {
+        Connection conexao = obterConexaoDaTransacao();
+        try {
             conexao.commit();
-            return null;
-        });
+        } catch (SQLException e) {
+            throw new RepositoryException(
+                    "Não foi possível confirmar o resultado da transferência. Consulte o saldo e o extrato antes de tentar novamente.",
+                    e,
+                    true
+            );
+        }
     }
 
     @Override
     public void cancelarTransacao() {
-        executar("Não foi possível cancelar a transferência.", conexao -> {
+        Connection conexao = obterConexaoDaTransacao();
+        try {
             conexao.rollback();
-            return null;
-        });
+        } catch (SQLException e) {
+            throw new RepositoryException(
+                    "Não foi possível confirmar o cancelamento da transferência. Consulte o saldo e o extrato antes de tentar novamente.",
+                    e,
+                    true
+            );
+        }
     }
 
     @Override
-    public void restaurarAutoCommit() {
-        executar("Não foi possível restaurar a configuração da conexão.", conexao -> {
-            conexao.setAutoCommit(true);
-            return null;
-        });
-    }
+    public void encerrarTransacao() {
+        Connection conexao = conexaoTransacao.get();
+        conexaoTransacao.remove();
 
-    private Connection obterConexao() throws SQLException {
-        Connection conexao = conexaoDAO.getConexao();
         if (conexao == null) {
-            throw new SQLException("Não foi possível estabelecer conexão com o banco de dados.");
+            return;
         }
-        return conexao;
+
+        try {
+            // A conexão será descartada; não se deve reativar autoCommit, pois isso poderia confirmar uma transação pendente.
+            conexao.close();
+        } catch (SQLException e) {
+            throw new RepositoryException(
+                    "Não foi possível confirmar a liberação da conexão. Consulte o saldo e o extrato antes de tentar novamente.",
+                    e,
+                    true
+            );
+        }
     }
 
     private <T> T executar(String mensagemErro, OperacaoSQL<T> operacao) {
+        Connection conexao = obterConexaoDaTransacao();
         try {
-            return operacao.executar(obterConexao());
+            return operacao.executar(conexao);
         } catch (SQLException e) {
             throw new RepositoryException(mensagemErro, e);
         }
+    }
+
+    private Connection obterConexaoDaTransacao() {
+        Connection conexao = conexaoTransacao.get();
+        if (conexao == null) {
+            throw new IllegalStateException("A operação exige uma transferência previamente iniciada.");
+        }
+        return conexao;
     }
 
     @FunctionalInterface

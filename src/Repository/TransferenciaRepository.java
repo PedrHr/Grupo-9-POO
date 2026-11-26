@@ -21,11 +21,11 @@ public interface TransferenciaRepository {
 
     boolean creditarSaldo(int numeroConta, BigDecimal valor);
 
-    void salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino);
+    int salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino);
 
     void confirmarTransacao();
 
     void cancelarTransacao();
 
-    void restaurarAutoCommit();
+    void encerrarTransacao();
 }

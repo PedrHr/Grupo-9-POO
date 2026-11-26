@@ -13,7 +13,6 @@ public abstract class Conta {
     private double saldoAtual = 0;
     private final TipoConta tipoConta;
     private final Cliente cliente;
-    private double saldoAtualInicial = 0;
 
     protected Conta(TipoConta tipoConta, Cliente cliente) {
         this(0, tipoConta, cliente);
@@ -41,6 +40,9 @@ public abstract class Conta {
     }
 
     public void setNumeroConta(int numeroConta) {
+        if (numeroConta <= 0) {
+            throw new IllegalArgumentException("O número da conta deve ser positivo.");
+        }
         this.numeroConta = numeroConta;
     }
 
@@ -48,12 +50,45 @@ public abstract class Conta {
         return saldoAtual;
     }
 
-    public double getSaldoAtualInicial() {
-        return saldoAtualInicial;
-    }
-
     public int getIdCliente() {
         return cliente.getIdCliente();
+    }
+
+    /** Captura o estado mutável antes de uma operação que ainda será persistida. */
+    public final Estado capturarEstado() {
+        return new Estado(getClass(), saldoAtual, capturarEstadoEspecifico());
+    }
+
+    /** Restaura o estado anterior quando a persistência de uma movimentação falha. */
+    public final void restaurarEstado(Estado estado) {
+        Objects.requireNonNull(estado, "O estado da conta é obrigatório.");
+        if (estado.tipoConta != getClass()) {
+            throw new IllegalArgumentException("O estado pertence a outra modalidade de conta.");
+        }
+        saldoAtual = estado.saldoAtual;
+        restaurarEstadoEspecifico(estado.detalhesEspecificos);
+    }
+
+    /** Permite que subclasses capturem atributos alterados por suas regras de movimentação. */
+    protected Object capturarEstadoEspecifico() {
+        return null;
+    }
+
+    /** Restaura atributos específicos capturados pela subclasse. */
+    protected void restaurarEstadoEspecifico(Object detalhesEspecificos) {
+        // A classe base não possui atributos mutáveis específicos além do saldo.
+    }
+
+    public static final class Estado {
+        private final Class<?> tipoConta;
+        private final double saldoAtual;
+        private final Object detalhesEspecificos;
+
+        private Estado(Class<?> tipoConta, double saldoAtual, Object detalhesEspecificos) {
+            this.tipoConta = tipoConta;
+            this.saldoAtual = saldoAtual;
+            this.detalhesEspecificos = detalhesEspecificos;
+        }
     }
 
     // Métodos de domínio

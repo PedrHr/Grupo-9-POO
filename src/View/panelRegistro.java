@@ -1,25 +1,28 @@
 package View;
 
-import Controller.clienteController;
-import Controller.contaCorrenteController;
-import Controller.contaPoupancaController;
-import Controller.transacaoController;
+import Controller.ClienteController;
+import Controller.ContaCorrenteController;
+import Controller.ContaPoupancaController;
+import Controller.TransacaoController;
 import Model.Cliente;
 import Model.Conta;
-import Model.contaCorrente;
-import Model.contaPoupanca;
+import Model.ContaCorrente;
+import Model.ContaPoupanca;
+import Repository.RepositoryException;
 
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class panelRegistro extends JFrame {
+public class PanelRegistro extends JFrame {
 
-    private final clienteController clienteController;
-    private final contaCorrenteController contaCorrenteController;
-    private final contaPoupancaController contaPoupancaController;
-    private final transacaoController transacaoController;
+    private static final long serialVersionUID = 1L;
+
+    private final transient ClienteController clienteController;
+    private final transient ContaCorrenteController contaCorrenteController;
+    private final transient ContaPoupancaController contaPoupancaController;
+    private final transient TransacaoController transacaoController;
 
     private JTextField nome;
     private JTextField cpf;
@@ -39,18 +42,19 @@ public class panelRegistro extends JFrame {
     private JRadioButton radioPoupanca;
     private ButtonGroup grupoConta;
 
-    public panelRegistro(
-            clienteController clienteController,
-            contaCorrenteController contaCorrenteController,
-            contaPoupancaController contaPoupancaController,
-            transacaoController transacaoController
+    @SuppressWarnings("this-escape")
+    public PanelRegistro(
+            ClienteController clienteController,
+            ContaCorrenteController contaCorrenteController,
+            ContaPoupancaController contaPoupancaController,
+            TransacaoController transacaoController
     ) {
+        super("Registro");
         this.clienteController = clienteController;
         this.contaCorrenteController = contaCorrenteController;
         this.contaPoupancaController = contaPoupancaController;
         this.transacaoController = transacaoController;
 
-        setTitle("Registro");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
         //painel principal
@@ -160,7 +164,7 @@ public class panelRegistro extends JFrame {
                 dispose();
 
                 SwingUtilities.invokeLater(() -> {
-                    panelLogin login = new panelLogin(
+                    PanelLogin login = new PanelLogin(
                             clienteController,
                             contaCorrenteController,
                             contaPoupancaController,
@@ -182,7 +186,7 @@ public class panelRegistro extends JFrame {
         painelPrincipal.add(painelNorte, BorderLayout.NORTH);
         painelPrincipal.add(painelSul, BorderLayout.SOUTH);
 
-        //acao do botao cadastrar
+        // Ação do botão cadastrar
         btnCadastrar.addActionListener(e -> {
 
             limparErros();
@@ -241,26 +245,36 @@ public class panelRegistro extends JFrame {
 
             try {
 
-                //REGISTRA O CLIENTE
                 Cliente cliente = new Cliente(nomeCliente, cpfCliente, enderecoCliente, emailCliente, senhaCliente);
                 clienteController.inserirCliente(cliente);
 
-                // CRIAÇÃO DAS CONTAS
-                if (radioCorrente.isSelected()) {
-                    contaCorrente corrente = new contaCorrente(cliente);
-                    contaCorrenteController.inserirConta(corrente);
-                    JOptionPane.showMessageDialog(null, "Conta corrente registrada com sucesso");
-                } else {
-                    contaPoupanca poupanca = new contaPoupanca(cliente);
-                    contaPoupancaController.inserirConta(poupanca);
-                    JOptionPane.showMessageDialog(null, "Conta registrada com sucesso");
+                // O cliente é cadastrado antes porque a conta depende do seu identificador.
+                try {
+                    if (radioCorrente.isSelected()) {
+                        ContaCorrente corrente = new ContaCorrente(cliente);
+                        contaCorrenteController.inserirConta(corrente);
+                        JOptionPane.showMessageDialog(this, "Conta corrente registrada com sucesso");
+                    } else {
+                        ContaPoupanca poupanca = new ContaPoupanca(cliente);
+                        contaPoupancaController.inserirConta(poupanca);
+                        JOptionPane.showMessageDialog(this, "Conta poupança registrada com sucesso");
+                    }
+                } catch (RuntimeException erroAoCriarConta) {
+                    boolean resultadoIndeterminado = erroAoCriarConta instanceof RepositoryException erroRepositorio
+                            && erroRepositorio.isResultadoIndeterminado();
+                    String mensagem = resultadoIndeterminado
+                            ? "O cliente foi cadastrado, mas não foi possível confirmar se a conta também foi criada. "
+                                    + "Consulte o cadastro antes de tentar novamente."
+                            : "O cliente foi cadastrado, mas a conta não foi criada. Os dados do cliente permanecem salvos. "
+                                    + "Não repita o cadastro do cliente; solicite a conclusão da abertura da conta.";
+                    throw new RepositoryException(mensagem, erroAoCriarConta, resultadoIndeterminado);
                 }
 
-                //REDIRECIONA LOGIN
+                // Redireciona para o login
 
                 dispose();
                 SwingUtilities.invokeLater(() -> {
-                    panelLogin login = new panelLogin(
+                    PanelLogin login = new PanelLogin(
                             clienteController,
                             contaCorrenteController,
                             contaPoupancaController,
@@ -270,13 +284,12 @@ public class panelRegistro extends JFrame {
                     login.requestFocus();
                 });
 
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Erro ao realizar cadastro: " + ex.getMessage());
+            } catch (RuntimeException ex) {
+                DialogoErro.exibir(this, "realizar o cadastro", ex);
             }
         });
 
-        //acao do botao cancelar
+        // Ação do botão cancelar
         btnCancelar.addActionListener(e -> dispose());
 
         add(painelPrincipal);

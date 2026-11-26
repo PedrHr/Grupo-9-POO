@@ -1,16 +1,16 @@
 package Model;
 
-public class contaCorrente extends Conta {
+public class ContaCorrente extends Conta {
     private double limiteCredito;
     private long chaveTransacao;
 
-    public contaCorrente(Cliente cliente) {
+    public ContaCorrente(Cliente cliente) {
         super(TipoConta.CORRENTE, cliente);
     }
 
-    public contaCorrente(double saldoAtual, Cliente cliente) {
+    public ContaCorrente(double saldoAtual, Cliente cliente) {
         super(saldoAtual, TipoConta.CORRENTE, cliente);
-        chaveTransacao = gerarChaveTransacao();
+        chaveTransacao = System.currentTimeMillis();
     }
 
     // Getters e setters
@@ -36,6 +36,16 @@ public class contaCorrente extends Conta {
     }
 
     // Métodos de domínio
+
+    @Override
+    protected Object capturarEstadoEspecifico() {
+        return limiteCredito;
+    }
+
+    @Override
+    protected void restaurarEstadoEspecifico(Object detalhesEspecificos) {
+        limiteCredito = (double) detalhesEspecificos;
+    }
 
     @Override
     public String sacarValor(double valorSacar) {

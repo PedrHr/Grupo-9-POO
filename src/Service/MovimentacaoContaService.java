@@ -2,44 +2,80 @@ package Service;
 
 import Model.Conta;
 import Repository.ContaRepository;
+import Repository.RepositoryException;
 
 import java.util.Objects;
 
-/**
- * Caso de uso para depósitos e saques. Executa a regra de domínio e solicita
- * ao repositório a persistência do estado resultante, sem depender da interface.
- */
+/** Coordena depósitos e saques, aplicando a regra da entidade e salvando o novo estado. */
 public class MovimentacaoContaService {
 
     private final ContaRepository contaRepository;
 
     public MovimentacaoContaService(ContaRepository contaRepository) {
-        this.contaRepository = Objects.requireNonNull(contaRepository, "O repositório de contas é obrigatório.");
+        this.contaRepository = Objects.requireNonNull(
+                contaRepository, "O repositório de contas é obrigatório.");
     }
 
+    /**
+     * Realiza um depósito e persiste o saldo resultante.
+     *
+     * @param conta conta que receberá o depósito
+     * @param valor valor a depositar
+     * @return mensagem de sucesso ou de validação da regra de domínio
+     * @throws IllegalArgumentException se a conta for nula
+     * @throws RepositoryException se não for possível salvar a movimentação
+     */
     public String depositar(Conta conta, double valor) {
-        if (conta == null) {
-            return "Não foi possível realizar o depósito: conta não informada.";
-        }
+        Objects.requireNonNull(conta, "A conta é obrigatória para realizar um depósito.");
 
-        String resultadoDominio = conta.depositarValor(valor);
-        if (!Conta.MENSAGEM_DEPOSITO_SUCESSO.equals(resultadoDominio)) {
-            return resultadoDominio;
-        }
-
-        return contaRepository.inserirDeposito(conta);
+        Conta.Estado estadoAnterior = conta.capturarEstado();
+        String resultado = conta.depositarValor(valor);
+        return persistirSeValida(conta, estadoAnterior, resultado, Conta.MENSAGEM_DEPOSITO_SUCESSO);
     }
 
+    /**
+     * Realiza um saque e persiste o saldo resultante.
+     *
+     * @param conta conta de onde será retirado o valor
+     * @param valor valor a sacar
+     * @return mensagem de sucesso ou de validação da regra de domínio
+     * @throws IllegalArgumentException se a conta for nula
+     * @throws RepositoryException se não for possível salvar a movimentação
+     */
     public String sacar(Conta conta, double valor) {
-        if (conta == null) {
-            return "Não foi possível realizar o saque: conta não informada.";
+        Objects.requireNonNull(conta, "A conta é obrigatória para realizar um saque.");
+
+        Conta.Estado estadoAnterior = conta.capturarEstado();
+        String resultado = conta.sacarValor(valor);
+        return persistirSeValida(conta, estadoAnterior, resultado, Conta.MENSAGEM_SAQUE_SUCESSO);
+    }
+
+    private String persistirSeValida(
+            Conta conta,
+            Conta.Estado estadoAnterior,
+            String resultado,
+            String mensagemSucesso
+    ) {
+        if (!mensagemSucesso.equals(resultado)) {
+            return resultado;
         }
 
-        String resultadoDominio = conta.sacarValor(valor);
-        if (!Conta.MENSAGEM_SAQUE_SUCESSO.equals(resultadoDominio)) {
-            return resultadoDominio;
-        }
+        try {
+            contaRepository.atualizarConta(conta);
+            return resultado;
+        } catch (RuntimeException erroPersistencia) {
+            if (erroPersistencia instanceof RepositoryException erroRepositorio
+                    && erroRepositorio.isResultadoIndeterminado()) {
+                // O banco pode ter aplicado a alteração; não reverta apenas a cópia em memória.
+                throw erroPersistencia;
+            }
 
-        return contaRepository.sacarValor(conta);
+            try {
+                conta.restaurarEstado(estadoAnterior);
+            } catch (RuntimeException erroRestauracao) {
+                erroPersistencia.addSuppressed(erroRestauracao);
+            }
+            throw erroPersistencia;
+        }
     }
 }

@@ -17,7 +17,7 @@ cada uma com características e comportamentos específicos.
 
 ### Requisitos
 
-- Java
+- Java 17 ou superior
 - MySQL
 - IDE Java, como IntelliJ IDEA
 
@@ -28,10 +28,11 @@ O projeto utiliza um banco MySQL chamado `systemBank`.
 Antes de executar o sistema:
 
 1. Inicie o servidor MySQL.
-2. Crie/configure o banco de dados utilizado pelo projeto.
-3. Verifique as configurações de conexão presentes em `conexaoDAO`.
-4. Confirme usuário, senha, porta e URL do banco.
-5. Execute `Main.BancoApplication`, que monta as dependências e inicia a tela de login.
+2. Execute o script `src/Model/banco` para criar o banco e as tabelas.
+3. Adicione o MySQL Connector/J ao classpath do projeto.
+4. Configure a conexão por variáveis de ambiente (`DB_URL`, `DB_USER` e `DB_PASSWORD`) ou propriedades da JVM (`db.url`, `db.user` e `db.password`).
+5. Na ausência de configuração, o sistema utiliza `jdbc:mysql://localhost:3306/systemBank`, usuário `root` e senha vazia.
+6. Execute `Main.BancoApplication`, que monta as dependências e inicia a tela de login.
 
 ---
 
@@ -80,7 +81,7 @@ As dependências seguem para dentro: a apresentação conversa com os controller
 
 `TransferenciaRepository` não expõe `SQLException`: falhas técnicas são encapsuladas em `RepositoryException` pela implementação JDBC. Assim, o caso de uso não precisa importar nem conhecer classes da API JDBC.
 
-A classe `conexaoDAO` também não exibe `JOptionPane`. A infraestrutura de banco de dados não deve depender da interface gráfica; a apresentação é responsável por comunicar mensagens ao usuário.
+A classe `ConexaoDAO` também não exibe `JOptionPane`. A infraestrutura de banco de dados não deve depender da interface gráfica; a apresentação é responsável por comunicar mensagens ao usuário.
 
 A camada `View` não decide como depósitos, saques ou transferências alteram o saldo. Ela coleta os valores e chama os controllers; os controllers encaminham a solicitação aos casos de uso, que executam as regras das entidades e solicitam a persistência.
 
@@ -94,11 +95,11 @@ CPF, endereço, e-mail e senha.
 Classe abstrata que representa as características e comportamentos comuns
 das contas bancárias, como saldo, número da conta, depósito e saque.
 
-### contaCorrente
+### ContaCorrente
 Especialização de `Conta`. Representa uma conta corrente e adiciona
 características específicas, como limite de crédito e chave de transação.
 
-### contaPoupanca
+### ContaPoupanca
 Especialização de `Conta`. Representa uma conta poupança e possui uma
 taxa de rendimento.
 
@@ -109,7 +110,7 @@ sobre valor, conta de origem, conta de destino e data/hora.
 ### Classes DAO
 As classes DAO são adaptadores de saída responsáveis pela comunicação entre o sistema e o
 banco de dados, realizando operações de consulta, inserção e atualização.
-`transacaoDAO` persiste as transferências e `extratoDAO` consulta o histórico,
+`TransacaoDAO` persiste as transferências e `ExtratoDAO` consulta o histórico,
 separando os dois contratos de acesso a dados.
 
 ### Repository
@@ -130,18 +131,18 @@ já montados pelo ponto de composição. A consulta de extrato utiliza separadam
 ### Persistência dos tipos de conta
 A interface `ContaDetalheDAO` define as operações específicas de persistência
 de cada modalidade. `ContaCorrenteDetalheDAO` e `ContaPoupancaDetalheDAO`
-implementam esse contrato. `contaDAO` trabalha com a abstração, enquanto
+implementam esse contrato. `ContaDAO` trabalha com a abstração, enquanto
 `ContaDAOFactory` registra as implementações disponíveis.
 Para adicionar outra modalidade, deve-se criar uma implementação de
 `ContaDetalheDAO` e registrá-la na fábrica, sem adicionar novos `if` ou
-`instanceof` em `contaDAO`.
+`instanceof` em `ContaDAO`.
 
 ### Controllers
 Realizam a intermediação entre as telas e os contratos/casos de uso. Recebem as dependências por construtor e não importam nem instanciam classes DAO.
 
 ### Views
 Contêm as interfaces gráficas desenvolvidas com Java Swing. Recebem os controllers necessários por parâmetro, sem instanciá-los internamente. A tela
-`panelTransacao` coleta os dados, solicita a transferência ao controller e
+`PanelTransacao` coleta os dados, solicita a transferência ao controller e
 apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ---
@@ -164,39 +165,39 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 
 | Conceito | Onde foi utilizado                                                                             |
 |---|------------------------------------------------------------------------------------------------|
-| Classes e Objetos | Classes `Cliente`, `Conta`, `Transacao`, `contaCorrente` e `contaPoupanca`, com instanciação de objetos durante a execução |
+| Classes e Objetos | Classes `Cliente`, `Conta`, `Transacao`, `ContaCorrente` e `ContaPoupanca`, com instanciação de objetos durante a execução |
 | Atributos | Atributos das entidades, como `saldoAtual`, `numeroConta`, `nome`, `cpf` e `dataTransacao`     |
 | Métodos | Métodos como `depositarValor()`, `sacarValor()` e `aplicarRendimento()`                        |
-| Construtores | Construtores das classes `Cliente`, `Conta`, `contaCorrente`, `contaPoupanca` e `Transacao`    |
+| Construtores | Construtores das classes `Cliente`, `Conta`, `ContaCorrente`, `ContaPoupanca` e `Transacao`    |
 | `this` | Utilizado nos construtores e métodos para referenciar atributos do objeto atual                |
 | Modificadores | Uso de `private` para atributos e `public` para operações disponibilizadas pelas classes       |
 | Encapsulamento | Atributos privados, como `saldoAtual`, com alterações realizadas através de métodos controlados |
 | Pacotes | Organização do projeto em `Model`, `Repository`, `Service`, `Controller`, `ModelDAO`, `View` e `Main` |
-| Herança | `contaCorrente` e `contaPoupanca` herdam de `Conta` utilizando `extends`                       |
-| Polimorfismo | Uso de `Conta` como tipo geral para manipular objetos de `contaCorrente` e `contaPoupanca`     |
+| Herança | `ContaCorrente` e `ContaPoupanca` herdam de `Conta` utilizando `extends`                       |
+| Polimorfismo | Uso de `Conta` como tipo geral para manipular objetos de `ContaCorrente` e `ContaPoupanca`     |
 | `super` | Utilizado nos construtores das subclasses para chamar o construtor de `Conta`                  |
 | Abstração | `Conta` foi definida como classe abstrata através de `abstract`                                |
 | Interfaces | Interfaces de repositório (`ClienteRepository`, `ContaRepository`, `TransferenciaRepository` e outras) definem contratos para persistência; `ContaDetalheDAO` define estratégias específicas por modalidade. |
-| Enum | Uso de `enum` na `conta` para definir o conjunto fechado de valores possíveis                  |
-| Tratamento de Exceções | Uso de `try/catch` nas classes DAO para tratar `SQLException` durante operações com o banco de dados |
+| Enum | Uso de `Conta.TipoConta` para definir o conjunto fechado de modalidades possíveis             |
+| Tratamento de Exceções | Uso de `try-with-resources`, `RepositoryException`, rollback e registro técnico de falhas na camada de apresentação |
 | Swing | Interfaces gráficas desenvolvidas com componentes como `JFrame`, `JDialog`, `JButton`, `JTextField` e `JOptionPane` |
 | Data e Hora | Uso de `LocalDateTime` para registrar a data e hora das transações                             |
 
 ## 7. Exemplos de SRP e OCP
 
 - **SRP:** `TransferenciaService` coordena as regras do caso de uso de transferência;
-  `transacaoDAO` executa as consultas e gravações. `panelTransacao` fica responsável
+  `TransacaoDAO` executa as consultas e gravações. `PanelTransacao` fica responsável
   pela coleta dos campos e pela apresentação do resultado.
-- **OCP:** `contaDAO` delega os detalhes de cada modalidade à interface
+- **OCP:** `ContaDAO` delega os detalhes de cada modalidade à interface
   `ContaDetalheDAO`. As implementações `ContaCorrenteDetalheDAO` e
   `ContaPoupancaDetalheDAO` podem ser estendidas com uma nova estratégia registrada
-  em `ContaDAOFactory`, sem alterar a lógica central de `contaDAO`.
+  em `ContaDAOFactory`, sem alterar a lógica central de `ContaDAO`.
 
 ## 8. Exemplos de LSP, ISP e DIP
 
-- **LSP:** `contaCorrente` e `contaPoupanca` preservam o contrato de depósito de `Conta`:
+- **LSP:** `ContaCorrente` e `ContaPoupanca` preservam o contrato de depósito de `Conta`:
   valores inválidos não são informados como sucesso e valores válidos retornam a mensagem de sucesso.
-  O tipo da conta é definido pela própria subclasse, evitando criar uma `contaCorrente`
+  O tipo da conta é definido pela própria subclasse, evitando criar uma `ContaCorrente`
   declarada como poupança (ou o contrário).
 - **ISP:** `TransferenciaRepository` e `ExtratoRepository` separam as operações de
   transferência das consultas de extrato. Os clientes dependem somente do contrato
@@ -205,3 +206,20 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
   `MovimentacaoContaService` recebe `ContaRepository` por construtor. Controllers
   recebem casos de uso e contratos por construtor. As implementações JDBC são montadas
   exclusivamente em `Main.BancoApplication`, que funciona como ponto de composição.
+
+
+## 9. Tratamento de erros e recursos
+
+- Os adaptadores JDBC utilizam `try-with-resources` para fechar conexões, comandos e resultados mesmo quando ocorre uma exceção.
+- `ConexaoDAO.abrirConexao()` cria uma conexão independente para cada operação comum. `TransacaoDAO` mantém uma conexão por thread apenas durante o ciclo de uma transferência e a libera em `encerrarTransacao()`.
+- Falhas técnicas de acesso aos dados são encapsuladas em `RepositoryException`. A exceção preserva a causa original, incluindo eventuais falhas secundárias adicionadas como exceções suprimidas.
+- `RepositoryException.isResultadoIndeterminado()` sinaliza quando uma operação pode ter sido aplicada, mas não foi possível confirmar o resultado (por exemplo, falha ao fechar a conexão depois de um comando ou falha ao desfazer a transação). Nesses casos, a interface orienta o usuário a consultar os dados antes de repetir a operação, evitando duplicidade.
+- Ausência de dados é diferente de falha: `buscarCliente` e `buscarConta` retornam `null` quando não encontram registro; `buscarExtrato` retorna uma lista vazia quando não há transações. Falhas de conexão ou consulta geram `RepositoryException`.
+- `DialogoErro` registra a exceção completa com `java.util.logging`, incluindo sua causa, e apresenta ao usuário somente uma mensagem segura. Detalhes internos de JDBC não são exibidos na interface.
+- `ContaDAO` agrupa a gravação dos dados comuns e específicos de uma conta em uma transação SQL. Se uma etapa falhar, tenta executar rollback. Falhas durante rollback ou encerramento são preservadas para diagnóstico.
+- `MovimentacaoContaService` restaura o estado em memória da conta quando a persistência falha e o rollback foi confirmado. Se o resultado for indeterminado, mantém o estado atualizado em memória até que seja possível consultar novamente o banco.
+- `ContaCorrenteController` aplica a mesma proteção ao atualizar a chave de transação: restaura a chave anterior quando a falha é conhecida e mantém a nova quando o resultado pode ser indeterminado.
+- `ClienteDAO.inserirCliente` recupera a chave primária gerada pelo MySQL e atualiza o objeto `Cliente`, para que a conta seja vinculada ao identificador correto.
+- O cadastro do cliente e a criação da conta são duas operações distintas. Se o cliente for salvo e a criação da conta falhar, a interface informa que o cliente permanece cadastrado e orienta a não repetir o cadastro. A atomicidade conjunta dessas duas etapas ainda não está implementada.
+
+

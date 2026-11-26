@@ -1,25 +1,27 @@
 package View;
 
-import Controller.clienteController;
-import Controller.contaCorrenteController;
-import Controller.contaPoupancaController;
-import Controller.transacaoController;
+import Controller.ClienteController;
+import Controller.ContaCorrenteController;
+import Controller.ContaPoupancaController;
+import Controller.TransacaoController;
 import Model.Cliente;
 import Model.Conta;
-import Model.contaCorrente;
-import Model.contaPoupanca;
+import Model.ContaCorrente;
+import Model.ContaPoupanca;
 
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class panelLogin extends JFrame {
+public class PanelLogin extends JFrame {
 
-    private final clienteController clienteController;
-    private final contaCorrenteController contaCorrenteController;
-    private final contaPoupancaController contaPoupancaController;
-    private final transacaoController transacaoController;
+    private static final long serialVersionUID = 1L;
+
+    private final transient ClienteController clienteController;
+    private final transient ContaCorrenteController contaCorrenteController;
+    private final transient ContaPoupancaController contaPoupancaController;
+    private final transient TransacaoController transacaoController;
 
     private JTextField email;
     private JPasswordField senha;
@@ -28,18 +30,19 @@ public class panelLogin extends JFrame {
     private JLabel erroEmail;
     private JLabel erroSenha;
 
-    public panelLogin(
-            clienteController clienteController,
-            contaCorrenteController contaCorrenteController,
-            contaPoupancaController contaPoupancaController,
-            transacaoController transacaoController
+    @SuppressWarnings("this-escape")
+    public PanelLogin(
+            ClienteController clienteController,
+            ContaCorrenteController contaCorrenteController,
+            ContaPoupancaController contaPoupancaController,
+            TransacaoController transacaoController
     ) {
+        super("Login");
         this.clienteController = clienteController;
         this.contaCorrenteController = contaCorrenteController;
         this.contaPoupancaController = contaPoupancaController;
         this.transacaoController = transacaoController;
 
-        setTitle("Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         //painel principal
@@ -102,7 +105,7 @@ public class panelLogin extends JFrame {
             public void mouseClicked(MouseEvent e) {
                 dispose();
                 //abre tela de registro
-                new panelRegistro(
+                new PanelRegistro(
                         clienteController,
                         contaCorrenteController,
                         contaPoupancaController,
@@ -137,10 +140,10 @@ public class panelLogin extends JFrame {
         painelSul.add(lblRegistro, BorderLayout.NORTH);
         painelSul.add(painelBotoes, BorderLayout.SOUTH);
 
-        //acao do botao cancelar
+        // Ação do botão cancelar
         btnCancelar.addActionListener(e -> System.exit(0));
 
-        //acao do botao entrar
+        // Ação do botão entrar
         btnEntrar.addActionListener(e -> {
             limparErros();
 
@@ -155,28 +158,34 @@ public class panelLogin extends JFrame {
                     erroSenha.setText("Preencha a senha");
                 }
             } else {
-                //validacao no banco
-                Cliente cliente = clienteController.buscarCliente(emailLogin, senhaLogin);
+                try {
+                    Cliente cliente = clienteController.buscarCliente(emailLogin, senhaLogin);
 
-                if (cliente == null) {
-                    JOptionPane.showMessageDialog(null, "Senha ou email incorretos");
-                } else {
+                    if (cliente == null) {
+                        JOptionPane.showMessageDialog(null, "Senha ou e-mail incorretos.");
+                        return;
+                    }
+
                     Conta conta = contaCorrenteController.buscarContaCliente(cliente);
-
                     if (conta == null) {
-                        JOptionPane.showMessageDialog(null, "Não foi possível localizar uma conta para este cliente.");
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Não foi possível localizar uma conta para este cliente.",
+                                "Conta não encontrada",
+                                JOptionPane.WARNING_MESSAGE
+                        );
                     } else if (conta.getTipoConta() == Conta.TipoConta.CORRENTE) {
                         dispose();
-                        contaCorrente contaC = (contaCorrente) conta;
-                        panelConta.exibir(cliente, contaC, contaCorrenteController, transacaoController);
-                        JOptionPane.showMessageDialog(null, "Seja bem vindo a sua conta");
-                    } else if (cliente != null && conta.getTipoConta() == Conta.TipoConta.POUPANCA) {
-                        contaPoupanca contaP = (contaPoupanca) conta;
+                        PanelConta.exibir(cliente, (ContaCorrente) conta,
+                                contaCorrenteController, transacaoController);
+                        JOptionPane.showMessageDialog(null, "Seja bem-vindo à sua conta.");
+                    } else if (conta.getTipoConta() == Conta.TipoConta.POUPANCA) {
                         setVisible(false);
-
-                        panelPoupanca.exibir(cliente, contaP, contaPoupancaController);
-                        JOptionPane.showMessageDialog(null, "Seja bem vindo a sua conta");
+                        PanelPoupanca.exibir(cliente, (ContaPoupanca) conta, contaPoupancaController);
+                        JOptionPane.showMessageDialog(null, "Seja bem-vindo à sua conta.");
                     }
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(this, "realizar o login", ex);
                 }
             }
         });

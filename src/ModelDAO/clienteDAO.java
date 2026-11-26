@@ -1,75 +1,98 @@
 package ModelDAO;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import ModelDAO.conexaoDAO;
 
 import Model.Cliente;
 import Repository.ClienteRepository;
+import Repository.RepositoryException;
 
-public class clienteDAO implements ClienteRepository{
-    public String inserirCliente(Cliente cliente){
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Objects;
 
-        String sql = "INSERT INTO CLIENTE (NOME, CPF, ENDERECO, EMAIL, SENHA) VALUES (?,?,?,?,?)";
-        PreparedStatement stmt = null;
+/** Implementa o acesso JDBC aos dados dos clientes. */
+public class ClienteDAO implements ClienteRepository {
 
+    private static final String SQL_INSERIR =
+            "INSERT INTO CLIENTE (NOME, CPF, ENDERECO, EMAIL, SENHA) VALUES (?, ?, ?, ?, ?)";
+    private static final String SQL_BUSCAR =
+            "SELECT IDCLIENTE, NOME, CPF, ENDERECO, EMAIL, SENHA FROM CLIENTE "
+                    + "WHERE EMAIL = ? AND SENHA = ?";
 
-        try {
-            stmt = conexaoDAO.getConexao().prepareStatement(sql);
+    @Override
+    public void inserirCliente(Cliente cliente) {
+        Objects.requireNonNull(cliente, "O cliente não pode ser nulo.");
+
+        boolean cadastroExecutado = false;
+        try (Connection conexao = ConexaoDAO.abrirConexao();
+             PreparedStatement stmt = conexao.prepareStatement(SQL_INSERIR, Statement.RETURN_GENERATED_KEYS)) {
 
             stmt.setString(1, cliente.getNome());
             stmt.setString(2, cliente.getCpf());
             stmt.setString(3, cliente.getEndereco());
             stmt.setString(4, cliente.getEmail());
             stmt.setString(5, cliente.getSenha());
-            stmt.execute();
 
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException("O INSERT não cadastrou exatamente um cliente.");
+            }
+            cadastroExecutado = true;
 
-            stmt.close();
+            try (ResultSet chavesGeradas = stmt.getGeneratedKeys()) {
+                if (!chavesGeradas.next()) {
+                    throw new SQLException("O banco não retornou o identificador do cliente cadastrado.");
+                }
+
+                int idGerado = chavesGeradas.getInt(1);
+                if (idGerado <= 0) {
+                    throw new SQLException("O banco retornou um identificador de cliente inválido.");
+                }
+                cliente.setIdCliente(idGerado);
+            }
         } catch (SQLException e) {
-            e.printStackTrace();
+            if ("23000".equals(e.getSQLState())) {
+                throw new RepositoryException(
+                        "Não foi possível cadastrar o cliente porque o CPF ou e-mail já está cadastrado, ou algum dado viola uma restrição do banco.",
+                        e
+                );
+            }
 
+            String mensagem = cadastroExecutado
+                    ? "O cadastro pode ter sido concluído, mas não foi possível confirmar todos os dados. Consulte o cadastro pelo CPF ou e-mail antes de tentar novamente."
+                    : "Não foi possível cadastrar o cliente. Verifique a conexão e os dados informados.";
+            throw new RepositoryException(mensagem, e, cadastroExecutado);
         }
-        return sql;
     }
 
-    public Cliente buscarCliente(String email, String senha){
-        String sql = "SELECT * FROM CLIENTE WHERE email = ? AND senha = ? ";
-        PreparedStatement stmt = null;
+    @Override
+    public Cliente buscarCliente(String email, String senha) {
+        Objects.requireNonNull(email, "O e-mail não pode ser nulo.");
+        Objects.requireNonNull(senha, "A senha não pode ser nula.");
 
-
-        try {
-            stmt = conexaoDAO.getConexao().prepareStatement(sql);
+        try (Connection conexao = ConexaoDAO.abrirConexao();
+             PreparedStatement stmt = conexao.prepareStatement(SQL_BUSCAR)) {
 
             stmt.setString(1, email);
             stmt.setString(2, senha);
-            stmt.execute();
-            ResultSet result = stmt.executeQuery();
 
+            try (ResultSet resultado = stmt.executeQuery()) {
+                if (!resultado.next()) {
+                    return null;
+                }
 
-            if(result.next()) {
-            System.out.println("Cliente encontrado");
-
-            Cliente cliente = new Cliente(
-             result.getString("nome"),
-             result.getString("cpf"),
-             result.getString("endereco"),
-             result.getString("email"),
-             result.getString("senha")
-             );
-
-            cliente.setIdCliente(result.getInt("idCliente"));
-
-            stmt.close();
-            return cliente;
-
-            }else{
-                System.out.println("Cliente nao encontrado");
+                Cliente cliente = new Cliente(
+                        resultado.getString("NOME"),
+                        resultado.getString("CPF"),
+                        resultado.getString("ENDERECO"),
+                        resultado.getString("EMAIL"),
+                        resultado.getString("SENHA")
+                );
+                cliente.setIdCliente(resultado.getInt("IDCLIENTE"));
+                return cliente;
             }
         } catch (SQLException e) {
-            e.printStackTrace();
-            System.out.println("tudo errado");
+            throw new RepositoryException("Não foi possível consultar o cadastro. Tente novamente.", e);
         }
-        return null;
     }
 }

@@ -1,10 +1,10 @@
 package View;
 
-import Controller.transacaoController;
+import Controller.TransacaoController;
 import Model.Cliente;
 import Model.Conta;
 import Model.Transacao;
-import Model.contaCorrente;
+import Model.ContaCorrente;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -12,11 +12,11 @@ import java.awt.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-public class panelExtrato {
+public class PanelExtrato {
 
     static JFrame interfaceExtrato;
 
-    public static void exibir(contaCorrente conta, Cliente cliente, transacaoController controller) {
+    public static void exibir(ContaCorrente conta, Cliente cliente, TransacaoController controller) {
 
         if (interfaceExtrato != null) {
             interfaceExtrato.dispose();
@@ -89,8 +89,15 @@ public class panelExtrato {
 
         painel.add(scrollPane);
 
-        // Bucar tramsações
-        List<Transacao> transacoes = controller.buscarExtrato(conta.getNumeroConta());
+        List<Transacao> transacoes;
+        try {
+            transacoes = controller.buscarExtrato(conta.getNumeroConta());
+        } catch (RuntimeException ex) {
+            DialogoErro.exibir(interfaceExtrato, "consultar o extrato", ex);
+            interfaceExtrato.dispose();
+            interfaceExtrato = null;
+            return;
+        }
 
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -105,10 +112,16 @@ public class panelExtrato {
                 tipo = "ENTRADA";
             }
 
-            modelo.addRow(new Object[]{transacao.getDataTransacao().format(formatter), tipo, String.format("R$ %.2f", transacao.getValor()), transacao.getContaOrigem(), transacao.getContaDestino()});
+            modelo.addRow(new Object[]{
+                    transacao.getDataTransacao().format(formatter),
+                    tipo,
+                    String.format("R$ %.2f", transacao.getValor()),
+                    transacao.getContaOrigem(),
+                    transacao.getContaDestino()
+            });
         }
 
-        // Caso nao exista transações
+        // Caso não existam transações
 
         if (transacoes.isEmpty()) {
 

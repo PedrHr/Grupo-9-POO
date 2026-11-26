@@ -11,7 +11,10 @@ public final class ContaDAOFactory {
     }
 
     public static ContaCorrenteRepository criar() {
-        List<ContaDetalheDAO> persistencias = List.of(new ContaCorrenteDetalheDAO(), new ContaPoupancaDetalheDAO());
-        return new contaDAO(persistencias);
+        List<ContaDetalheDAO> persistencias = List.of(
+                new ContaCorrenteDetalheDAO(),
+                new ContaPoupancaDetalheDAO()
+        );
+        return new ContaDAO(persistencias);
     }
 }

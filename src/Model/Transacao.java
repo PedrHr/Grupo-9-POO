@@ -8,7 +8,6 @@ public class Transacao {
     private int contaOrigem;
     private long contaDestino;
     private LocalDateTime dataTransacao;
-    private String status;
 
 
     public Transacao(double valorTransacao, int contaOrigem, long contaDestino, LocalDateTime dataTransacao) {
@@ -34,7 +33,7 @@ public class Transacao {
         return contaOrigem;
     }
 
-    public void setContaDestino(int contaDestino) {
+    public void setContaDestino(long contaDestino) {
         this.contaDestino = contaDestino;
     }
 
@@ -55,15 +54,18 @@ public class Transacao {
     }
 
     public void setIdTransacao(int idTransacao) {
+        if (idTransacao <= 0) {
+            throw new IllegalArgumentException("O identificador da transação deve ser positivo.");
+        }
         this.idTransacao = idTransacao;
     }
 
     public String gerarRelatorio() {
-        return "Codigo: " + getIdTransacao() +
-                "Valor: " + getValor() +
-                "ContaOrigem: " + getContaOrigem() +
-                "ContaDestino: " + getContaDestino() +
-                "Data: " + getDataTransacao();
+        return "Código: " + getIdTransacao() + System.lineSeparator()
+                + "Valor: " + String.format("R$ %.2f", getValor()) + System.lineSeparator()
+                + "Conta de origem: " + getContaOrigem() + System.lineSeparator()
+                + "Conta de destino: " + getContaDestino() + System.lineSeparator()
+                + "Data: " + getDataTransacao();
 
     }
 

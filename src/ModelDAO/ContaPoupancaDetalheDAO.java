@@ -2,7 +2,7 @@ package ModelDAO;
 
 import Model.Cliente;
 import Model.Conta;
-import Model.contaPoupanca;
+import Model.ContaPoupanca;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,7 +14,7 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public boolean atende(Conta conta) {
-        return conta instanceof contaPoupanca;
+        return conta instanceof ContaPoupanca;
     }
 
     @Override
@@ -24,7 +24,7 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public void inserir(Connection conexao, Conta conta) throws SQLException {
-        contaPoupanca poupanca = (contaPoupanca) conta;
+        ContaPoupanca poupanca = (ContaPoupanca) conta;
         String sql = "INSERT INTO CONTAPOUPANCA (IDCONTAPOUPANCA, TAXARENDIMENTO) VALUES (?, ?)";
 
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
@@ -36,7 +36,7 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
 
     @Override
     public void atualizar(Connection conexao, Conta conta) throws SQLException {
-        contaPoupanca poupanca = (contaPoupanca) conta;
+        ContaPoupanca poupanca = (ContaPoupanca) conta;
         String sql = "UPDATE CONTAPOUPANCA SET TAXARENDIMENTO = ? WHERE IDCONTAPOUPANCA = ?";
 
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
@@ -57,10 +57,10 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
             stmt.setInt(1, numeroConta);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (!rs.next()) {
-                    return null;
+                    throw new SQLException("Os detalhes da conta não foram encontrados.");
                 }
 
-                contaPoupanca conta = new contaPoupanca(saldoAtual, cliente);
+                ContaPoupanca conta = new ContaPoupanca(saldoAtual, cliente);
                 conta.setNumeroConta(numeroConta);
                 conta.setTaxaRendimento(rs.getDouble("TAXARENDIMENTO"));
                 return conta;

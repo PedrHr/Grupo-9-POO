@@ -1,25 +1,27 @@
 package View;
 
-import Controller.exceptionsController;
 
 import java.awt.*;
 import java.time.LocalDateTime;
 import javax.swing.*;
 
-import Controller.transacaoController;
+import Controller.TransacaoController;
 import Model.Transacao;
-import Model.contaCorrente;
+import Model.ContaCorrente;
 
 
-public class panelTransacao extends JDialog {
+public class PanelTransacao extends JDialog {
+
+    private static final long serialVersionUID = 1L;
 
     private JTextField txtValor;
     private JTextField txtOrigem;
     private JTextField txtDestino;
-    private final transacaoController transacaoController;
+    private final transient TransacaoController transacaoController;
 
     // Construtor recebendo a janela pai (owner)
-    public panelTransacao(Frame owner, contaCorrente contaC, transacaoController transacaoController) {
+    @SuppressWarnings("this-escape")
+    public PanelTransacao(Frame owner, ContaCorrente contaC, TransacaoController transacaoController) {
         super(owner, "Realizar Transação", true);
         this.transacaoController = java.util.Objects.requireNonNull(
                 transacaoController, "O controller de transações é obrigatório."); // Modo MODAL ativado
@@ -82,7 +84,7 @@ public class panelTransacao extends JDialog {
 
             // VERIFICAÇÃO DE CAMPOS VAZIOS
             if (strValor.isEmpty() || strOrigem.isEmpty() || strDestino.isEmpty()) {
-                JOptionPane.showMessageDialog(this, exceptionsController.camposVazios(), "Aviso", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, MensagensValidacao.camposVazios(), "Aviso", JOptionPane.WARNING_MESSAGE);
             } else {
                 try {
                     double valorTransacao = Double.parseDouble(strValor);
@@ -119,6 +121,8 @@ public class panelTransacao extends JDialog {
                             "Erro de Formatação",
                             JOptionPane.ERROR_MESSAGE
                     );
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(this, "realizar a transferência", ex);
                 }
             }
         });
@@ -149,8 +153,8 @@ public class panelTransacao extends JDialog {
     }
 
     // Método estático para ser chamado na panelConta
-    public static void exibir(JFrame owner, contaCorrente contaC, transacaoController transacaoController) {
-        panelTransacao dialog = new panelTransacao(owner, contaC, transacaoController);
+    public static void exibir(JFrame owner, ContaCorrente contaC, TransacaoController transacaoController) {
+        PanelTransacao dialog = new PanelTransacao(owner, contaC, transacaoController);
         dialog.setVisible(true);
     }
 

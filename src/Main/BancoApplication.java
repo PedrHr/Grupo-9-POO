@@ -1,20 +1,20 @@
 package Main;
 
-import Controller.clienteController;
-import Controller.contaCorrenteController;
-import Controller.contaPoupancaController;
-import Controller.transacaoController;
+import Controller.ClienteController;
+import Controller.ContaCorrenteController;
+import Controller.ContaPoupancaController;
+import Controller.TransacaoController;
 import ModelDAO.ContaDAOFactory;
-import ModelDAO.clienteDAO;
-import ModelDAO.extratoDAO;
-import ModelDAO.transacaoDAO;
+import ModelDAO.ClienteDAO;
+import ModelDAO.ExtratoDAO;
+import ModelDAO.TransacaoDAO;
 import Service.MovimentacaoContaService;
 import Service.TransferenciaService;
 import Repository.ClienteRepository;
 import Repository.ContaCorrenteRepository;
 import Repository.ExtratoRepository;
 import Repository.TransferenciaRepository;
-import View.panelLogin;
+import View.PanelLogin;
 
 import javax.swing.SwingUtilities;
 
@@ -33,20 +33,25 @@ public final class BancoApplication {
 
     private static void iniciar() {
         // Adaptadores de persistência (detalhes externos).
-        ClienteRepository clienteRepository = new clienteDAO();
+        ClienteRepository clienteRepository = new ClienteDAO();
         ContaCorrenteRepository contaRepository = ContaDAOFactory.criar();
-        TransferenciaRepository transferenciaRepository = new transacaoDAO();
-        ExtratoRepository extratoRepository = new extratoDAO();
+        TransferenciaRepository transferenciaRepository = new TransacaoDAO();
+        ExtratoRepository extratoRepository = new ExtratoDAO();
 
         // Controllers recebem contratos, não classes JDBC concretas.
-        clienteController clientes = new clienteController(clienteRepository);
+        ClienteController clientes = new ClienteController(clienteRepository);
         MovimentacaoContaService movimentacaoContas = new MovimentacaoContaService(contaRepository);
-        contaCorrenteController contasCorrentes = new contaCorrenteController(contaRepository, movimentacaoContas);
-        contaPoupancaController contasPoupanca = new contaPoupancaController(contaRepository, movimentacaoContas);
+        ContaCorrenteController contasCorrentes = new ContaCorrenteController(
+                contaRepository, movimentacaoContas);
+        ContaPoupancaController contasPoupanca = new ContaPoupancaController(
+                contaRepository, movimentacaoContas);
         TransferenciaService transferenciaService = new TransferenciaService(transferenciaRepository);
-        transacaoController transacoes = new transacaoController(transferenciaService, extratoRepository);
+        TransacaoController transacoes = new TransacaoController(
+                transferenciaService,
+                extratoRepository
+        );
 
         // A camada de apresentação recebe somente os controllers de que precisa.
-        new panelLogin(clientes, contasCorrentes, contasPoupanca, transacoes);
+        new PanelLogin(clientes, contasCorrentes, contasPoupanca, transacoes);
     }
 }

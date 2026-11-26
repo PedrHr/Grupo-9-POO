@@ -2,8 +2,9 @@ package ModelDAO;
 
 import Model.Cliente;
 import Model.Conta;
-import Model.contaCorrente;
+import Model.ContaCorrente;
 import Repository.ContaCorrenteRepository;
+import Repository.RepositoryException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,196 +14,257 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Objects;
 
-/** Realiza operações de persistência dos dados comuns das contas bancárias. */
-public class contaDAO implements ContaCorrenteRepository {
+/** Implementa a persistência dos dados comuns e específicos das contas bancárias. */
+public class ContaDAO implements ContaCorrenteRepository {
+
+    private static final String SQL_INSERIR_CONTA =
+            "INSERT INTO CONTA (SALDOATUAL, TIPO, IDCLIENTE_CLIENTE) VALUES (?, ?, ?)";
+    private static final String SQL_ATUALIZAR_CONTA =
+            "UPDATE CONTA SET SALDOATUAL = ? WHERE NUMEROCONTA = ?";
+    private static final String SQL_ATUALIZAR_CHAVE =
+            "UPDATE CONTACORRENTE SET CHAVETRANSACAO = ? WHERE IDCONTACORRENTE = ?";
+    private static final String SQL_BUSCAR_CONTA =
+            "SELECT NUMEROCONTA, SALDOATUAL, TIPO FROM CONTA WHERE IDCLIENTE_CLIENTE = ?";
 
     private final List<ContaDetalheDAO> persistenciasDetalhe;
 
-    public contaDAO(List<ContaDetalheDAO> persistenciasDetalhe) {
+    public ContaDAO(List<ContaDetalheDAO> persistenciasDetalhe) {
+        Objects.requireNonNull(persistenciasDetalhe, "A lista de estratégias de conta é obrigatória.");
         this.persistenciasDetalhe = List.copyOf(persistenciasDetalhe);
+        if (this.persistenciasDetalhe.isEmpty()) {
+            throw new IllegalArgumentException("É necessário registrar ao menos uma estratégia de conta.");
+        }
     }
 
     @Override
-    public String inserirConta(Conta conta) {
-        if (conta == null) {
-            return "Não foi possível inserir uma conta inexistente.";
+    public void inserirConta(Conta conta) {
+        Objects.requireNonNull(conta, "A conta não pode ser nula.");
+        if (conta.getIdCliente() <= 0) {
+            throw new IllegalArgumentException("A conta precisa estar vinculada a um cliente já cadastrado.");
         }
-
         ContaDetalheDAO persistencia = localizarPersistencia(conta);
-        Connection conexao = conexaoDAO.getConexao();
-        if (conexao == null) {
-            return "Não foi possível conectar ao banco de dados.";
-        }
+        int numeroContaAnterior = conta.getNumeroConta();
 
-        boolean autoCommitOriginal = true;
-        try {
-            autoCommitOriginal = conexao.getAutoCommit();
-            conexao.setAutoCommit(false);
+        try (Connection conexao = ConexaoDAO.abrirConexao()) {
+            try {
+                executarEmTransacao(conexao, "Não foi possível cadastrar a conta.", conexaoAtual -> {
+                    try (PreparedStatement stmt = conexaoAtual.prepareStatement(
+                            SQL_INSERIR_CONTA, Statement.RETURN_GENERATED_KEYS)) {
+                        stmt.setDouble(1, conta.getSaldoAtual());
+                        stmt.setString(2, conta.getTipoConta().name());
+                        stmt.setInt(3, conta.getIdCliente());
 
-            String sql = "INSERT INTO CONTA (SALDOATUAL, TIPO, IDCLIENTE_CLIENTE) VALUES (?, ?, ?)";
-            try (PreparedStatement stmt = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                stmt.setDouble(1, conta.getSaldoAtual());
-                stmt.setString(2, conta.getTipoConta().name());
-                stmt.setInt(3, conta.getIdCliente());
-                stmt.executeUpdate();
+                        if (stmt.executeUpdate() != 1) {
+                            throw new SQLException("O INSERT não cadastrou exatamente uma conta.");
+                        }
 
-                try (ResultSet rs = stmt.getGeneratedKeys()) {
-                    if (!rs.next()) {
-                        throw new SQLException("O banco não retornou o número da conta criada.");
+                        try (ResultSet chavesGeradas = stmt.getGeneratedKeys()) {
+                            if (!chavesGeradas.next()) {
+                                throw new SQLException("O banco não retornou o número da conta criada.");
+                            }
+                            conta.setNumeroConta(chavesGeradas.getInt(1));
+                        }
                     }
-                    conta.setNumeroConta(rs.getInt(1));
-                }
-            }
 
-            persistencia.inserir(conexao, conta);
-            conexao.commit();
-            return "Conta inserida com sucesso.";
+                    persistencia.inserir(conexaoAtual, conta);
+                    return null;
+                });
+            } catch (RuntimeException e) {
+                if (!(e instanceof RepositoryException erroRepositorio)
+                        || !erroRepositorio.isResultadoIndeterminado()) {
+                    conta.setNumeroConta(numeroContaAnterior);
+                }
+                throw e;
+            }
         } catch (SQLException e) {
-            realizarRollback(conexao, e);
-            e.printStackTrace();
-            return "Erro ao inserir conta.";
-        } finally {
-            restaurarAutoCommit(conexao, autoCommitOriginal);
+            throw new RepositoryException(
+                    "O cadastro da conta pode ter sido concluído, mas houve uma falha ao liberar a conexão. "
+                            + "Consulte a conta antes de tentar cadastrá-la novamente.",
+                    e,
+                    true
+            );
         }
     }
 
     @Override
-    public String inserirDeposito(Conta conta) {
-        return atualizarConta(conta, "Depósito inserido com sucesso.", "Erro ao depositar valor na conta.");
-    }
-
-    @Override
-    public String sacarValor(Conta conta) {
-        return atualizarConta(conta, "Valor retirado da sua conta com sucesso!", "Erro ao retirar o valor da conta.");
-    }
-
-    private String atualizarConta(Conta conta, String mensagemSucesso, String mensagemErro) {
-        if (conta == null) {
-            return "Não foi possível atualizar uma conta inexistente.";
+    public void atualizarConta(Conta conta) {
+        Objects.requireNonNull(conta, "A conta não pode ser nula.");
+        if (conta.getNumeroConta() <= 0) {
+            throw new IllegalArgumentException("A conta precisa ter um número válido para ser atualizada.");
         }
 
         ContaDetalheDAO persistencia = localizarPersistencia(conta);
-        Connection conexao = conexaoDAO.getConexao();
-        if (conexao == null) {
-            return "Não foi possível conectar ao banco de dados.";
-        }
+        try (Connection conexao = ConexaoDAO.abrirConexao()) {
+            executarEmTransacao(conexao, "Não foi possível atualizar a conta.", conexaoAtual -> {
+                try (PreparedStatement stmt = conexaoAtual.prepareStatement(SQL_ATUALIZAR_CONTA)) {
+                    stmt.setDouble(1, conta.getSaldoAtual());
+                    stmt.setInt(2, conta.getNumeroConta());
 
-        boolean autoCommitOriginal = true;
-        try {
-            autoCommitOriginal = conexao.getAutoCommit();
-            conexao.setAutoCommit(false);
-
-            String sql = "UPDATE CONTA SET SALDOATUAL = ? WHERE NUMEROCONTA = ?";
-            try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
-                stmt.setDouble(1, conta.getSaldoAtual());
-                stmt.setInt(2, conta.getNumeroConta());
-
-                if (stmt.executeUpdate() != 1) {
-                    throw new SQLException("A conta não foi encontrada para atualização.");
+                    if (stmt.executeUpdate() != 1) {
+                        throw new SQLException("A conta não foi encontrada para atualização.");
+                    }
                 }
-            }
 
-            persistencia.atualizar(conexao, conta);
-            conexao.commit();
-            return mensagemSucesso;
+                persistencia.atualizar(conexaoAtual, conta);
+                return null;
+            });
         } catch (SQLException e) {
-            realizarRollback(conexao, e);
-            e.printStackTrace();
-            return mensagemErro;
-        } finally {
-            restaurarAutoCommit(conexao, autoCommitOriginal);
+            throw new RepositoryException(
+                    "A atualização do saldo pode ter sido concluída, mas não foi possível confirmar o encerramento da conexão. Consulte o saldo antes de repetir a operação.",
+                    e,
+                    true
+            );
         }
     }
 
     @Override
-    public String adicionarChaveTransacao(contaCorrente conta) {
-        if (conta == null) {
-            return "Não foi possível definir a chave de uma conta inexistente.";
+    public void adicionarChaveTransacao(ContaCorrente conta) {
+        Objects.requireNonNull(conta, "A conta corrente não pode ser nula.");
+        if (conta.getNumeroConta() <= 0) {
+            throw new IllegalArgumentException("A conta corrente precisa ter um número válido.");
         }
 
-        String sql = "UPDATE CONTACORRENTE SET CHAVETRANSACAO = ? WHERE IDCONTACORRENTE = ?";
-        Connection conexao = conexaoDAO.getConexao();
-        if (conexao == null) {
-            return "Não foi possível conectar ao banco de dados.";
-        }
-
-        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+        boolean comandoEnviado = false;
+        try (Connection conexao = ConexaoDAO.abrirConexao();
+             PreparedStatement stmt = conexao.prepareStatement(SQL_ATUALIZAR_CHAVE)) {
             stmt.setLong(1, conta.getChaveTransacao());
             stmt.setInt(2, conta.getNumeroConta());
 
+            comandoEnviado = true;
             if (stmt.executeUpdate() != 1) {
-                return "Não foi possível localizar a conta corrente.";
+                throw new RepositoryException(
+                        "A conta corrente não foi encontrada para atualizar a chave.",
+                        new IllegalStateException("O UPDATE não encontrou uma conta corrente com o número informado.")
+                );
             }
-            return "Você definiu sua nova chave de transação com sucesso!";
         } catch (SQLException e) {
-            e.printStackTrace();
-            return "Erro ao definir nova chave de transação.";
+            if ("23000".equals(e.getSQLState())) {
+                throw new RepositoryException(
+                        "A chave de transação gerada já está em uso. Tente gerar uma nova chave.",
+                        e
+                );
+            }
+
+            String mensagem = comandoEnviado
+                    ? "Não foi possível confirmar a atualização da chave. Consulte a conta antes de tentar novamente."
+                    : "Não foi possível preparar a atualização da chave de transação.";
+            throw new RepositoryException(mensagem, e, comandoEnviado);
         }
     }
 
     @Override
     public Conta buscarConta(Cliente cliente) {
-        if (cliente == null || cliente.getIdCliente() <= 0) {
-            return null;
+        Objects.requireNonNull(cliente, "O cliente não pode ser nulo.");
+        if (cliente.getIdCliente() <= 0) {
+            throw new IllegalArgumentException("O cliente precisa ter um identificador válido para consultar a conta.");
         }
 
-        Connection conexao = conexaoDAO.getConexao();
-        if (conexao == null) {
-            return null;
-        }
-
-        String sqlConta = "SELECT NUMEROCONTA, SALDOATUAL, TIPO FROM CONTA WHERE IDCLIENTE_CLIENTE = ?";
-        try (PreparedStatement stmt = conexao.prepareStatement(sqlConta)) {
+        try (Connection conexao = ConexaoDAO.abrirConexao();
+             PreparedStatement stmt = conexao.prepareStatement(SQL_BUSCAR_CONTA)) {
             stmt.setInt(1, cliente.getIdCliente());
 
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) {
+            int numeroConta;
+            double saldoAtual;
+            Conta.TipoConta tipoConta;
+            try (ResultSet resultado = stmt.executeQuery()) {
+                if (!resultado.next()) {
                     return null;
                 }
 
-                int numeroConta = rs.getInt("NUMEROCONTA");
-                double saldoAtual = rs.getDouble("SALDOATUAL");
-                Conta.TipoConta tipoConta = Conta.TipoConta.valueOf(rs.getString("TIPO"));
-
-                for (ContaDetalheDAO persistencia : persistenciasDetalhe) {
-                    if (persistencia.atendeTipoConta(tipoConta)) {
-                        return persistencia.buscar(conexao, numeroConta, saldoAtual, cliente);
-                    }
-                }
+                numeroConta = resultado.getInt("NUMEROCONTA");
+                saldoAtual = resultado.getDouble("SALDOATUAL");
+                tipoConta = Conta.TipoConta.valueOf(resultado.getString("TIPO"));
             }
-        } catch (SQLException | IllegalArgumentException e) {
-            e.printStackTrace();
-        }
 
-        return null;
+            // O ResultSet principal é fechado antes da consulta dos detalhes específicos.
+            ContaDetalheDAO persistencia = localizarPersistencia(tipoConta);
+            Conta conta = persistencia.buscar(conexao, numeroConta, saldoAtual, cliente);
+            if (conta == null) {
+                throw new RepositoryException(
+                        "Os dados da conta estão incompletos no banco de dados.",
+                        new IllegalStateException("A linha principal da conta existe, mas seus detalhes não foram encontrados.")
+                );
+            }
+            return conta;
+        } catch (SQLException | IllegalArgumentException e) {
+            throw new RepositoryException("Não foi possível consultar a conta do cliente.", e);
+        }
     }
 
     private ContaDetalheDAO localizarPersistencia(Conta conta) {
-        Objects.requireNonNull(conta, "A conta não pode ser nula.");
-
         return persistenciasDetalhe.stream()
                 .filter(persistencia -> persistencia.atende(conta))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Não existe uma estratégia de persistência para " + conta.getClass().getSimpleName()
+                        "Não existe estratégia de persistência cadastrada para "
+                                + conta.getClass().getSimpleName() + "."
                 ));
     }
 
-    private void realizarRollback(Connection conexao, SQLException excecaoOriginal) {
+    private ContaDetalheDAO localizarPersistencia(Conta.TipoConta tipoConta) {
+        return persistenciasDetalhe.stream()
+                .filter(persistencia -> persistencia.atendeTipoConta(tipoConta))
+                .findFirst()
+                .orElseThrow(() -> new RepositoryException(
+                        "Não existe uma estratégia configurada para a modalidade de conta " + tipoConta + ".",
+                        new IllegalStateException("Modalidade sem implementação de persistência registrada.")
+                ));
+    }
+
+    /** Executa as alterações relacionadas à mesma conta como uma única transação SQL. */
+    private <T> T executarEmTransacao(
+            Connection conexao,
+            String mensagemErro,
+            OperacaoSQL<T> operacao
+    ) {
+        boolean transacaoIniciada = false;
         try {
-            conexao.rollback();
-        } catch (SQLException erroRollback) {
-            excecaoOriginal.addSuppressed(erroRollback);
+            conexao.setAutoCommit(false);
+            transacaoIniciada = true;
+
+            T resultado = operacao.executar(conexao);
+            try {
+                conexao.commit();
+            } catch (SQLException erroCommit) {
+                // Uma falha durante commit não permite concluir se o banco confirmou a operação.
+                tentarRollback(conexao, erroCommit);
+                throw new RepositoryException(
+                        mensagemErro + " Não foi possível confirmar o resultado no banco. Consulte os dados antes de repetir.",
+                        erroCommit,
+                        true
+                );
+            }
+            return resultado;
+        } catch (SQLException e) {
+            boolean rollbackConcluido = !transacaoIniciada || tentarRollback(conexao, e);
+            String mensagem = rollbackConcluido
+                    ? mensagemErro
+                    : mensagemErro + " Não foi possível confirmar se as alterações foram desfeitas; consulte os dados antes de repetir.";
+            throw new RepositoryException(mensagem, e, !rollbackConcluido);
+        } catch (RuntimeException e) {
+            if (transacaoIniciada && !tentarRollback(conexao, e)) {
+                throw new RepositoryException(
+                        mensagemErro + " Não foi possível confirmar se as alterações foram desfeitas; consulte os dados antes de repetir.",
+                        e,
+                        true
+                );
+            }
+            throw e;
         }
     }
 
-    private void restaurarAutoCommit(Connection conexao, boolean autoCommitOriginal) {
+    private boolean tentarRollback(Connection conexao, Throwable falhaOriginal) {
         try {
-            if (conexao != null && conexao.getAutoCommit() != autoCommitOriginal) {
-                conexao.setAutoCommit(autoCommitOriginal);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+            conexao.rollback();
+            return true;
+        } catch (SQLException erroRollback) {
+            falhaOriginal.addSuppressed(erroRollback);
+            return false;
         }
+    }
+
+    @FunctionalInterface
+    private interface OperacaoSQL<T> {
+        T executar(Connection conexao) throws SQLException;
     }
 }

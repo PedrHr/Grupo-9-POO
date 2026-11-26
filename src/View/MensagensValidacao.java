@@ -1,6 +1,9 @@
-package Controller;
+package View;
 
-public abstract class exceptionsController {
+public final class MensagensValidacao {
+
+    private MensagensValidacao() {
+    }
 
     public static String camposVazios() {
         return "Preencha todos os devidos campos para prosseguir a operação!";

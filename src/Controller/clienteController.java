@@ -5,13 +5,14 @@ import Repository.ClienteRepository;
 
 import java.util.Objects;
 
-/** Encaminha as operações de clientes para o contrato de persistência recebido. */
-public class clienteController {
+/** Encaminha as operações de clientes ao contrato de repositório recebido. */
+public class ClienteController {
 
     private final ClienteRepository clienteRepository;
 
-    public clienteController(ClienteRepository clienteRepository) {
-        this.clienteRepository = Objects.requireNonNull(clienteRepository, "O repositório de clientes é obrigatório.");
+    public ClienteController(ClienteRepository clienteRepository) {
+        this.clienteRepository = Objects.requireNonNull(
+                clienteRepository, "O repositório de clientes é obrigatório.");
     }
 
     public void inserirCliente(Cliente cliente) {

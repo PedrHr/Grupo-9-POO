@@ -1,18 +1,19 @@
 package View;
 
-import Controller.contaPoupancaController;
+import Controller.ContaPoupancaController;
 import Model.Cliente;
 import Model.Conta;
-import Model.contaPoupanca;
+import Model.ContaPoupanca;
+import Repository.RepositoryException;
 
 import java.awt.*;
 import javax.swing.*;
 
-public class panelPoupanca {
+public class PanelPoupanca {
 
     static JFrame interfaceConta;
 
-    public static void exibir(Cliente cliente, contaPoupanca contaP, contaPoupancaController contaController) {
+    public static void exibir(Cliente cliente, ContaPoupanca contaP, ContaPoupancaController contaController) {
         if (interfaceConta == null) {
             interfaceConta = new JFrame("Conta Poupança");
 
@@ -109,28 +110,44 @@ public class panelPoupanca {
 
 
             botaoEnviarDeposito.addActionListener(e -> {
-                double deposito = Double.parseDouble(campoDepositar.getText());
-                String mensagem = contaController.depositar(contaP, deposito);
-                JOptionPane.showMessageDialog(null, mensagem);
+                try {
+                    double deposito = Double.parseDouble(campoDepositar.getText().trim());
+                    String mensagem = contaController.depositar(contaP, deposito);
+                    JOptionPane.showMessageDialog(null, mensagem);
 
-                interfaceConta.dispose();
-                interfaceConta = null;
-                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
-                if (contaAtualizada instanceof contaPoupanca poupancaAtualizada) {
-                    exibir(cliente, poupancaAtualizada, contaController);
+                    interfaceConta.dispose();
+                    interfaceConta = null;
+                    Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                    if (contaAtualizada instanceof ContaPoupanca poupancaAtualizada) {
+                        exibir(cliente, poupancaAtualizada, contaController);
+                    }
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(interfaceConta, "Informe um valor numérico válido.",
+                            "Valor inválido", JOptionPane.WARNING_MESSAGE);
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(interfaceConta, "realizar o depósito", ex);
+                    atualizarSeResultadoIndeterminado(cliente, contaController, ex);
                 }
             });
 
             btnSacar.addActionListener(e -> {
-                double saque = Double.parseDouble(campoSacar.getText());
-                String mensagem = contaController.sacar(contaP, saque);
-                JOptionPane.showMessageDialog(null, mensagem);
+                try {
+                    double saque = Double.parseDouble(campoSacar.getText().trim());
+                    String mensagem = contaController.sacar(contaP, saque);
+                    JOptionPane.showMessageDialog(null, mensagem);
 
-                interfaceConta.dispose();
-                interfaceConta = null;
-                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
-                if (contaAtualizada instanceof contaPoupanca poupancaAtualizada) {
-                    exibir(cliente, poupancaAtualizada, contaController);
+                    interfaceConta.dispose();
+                    interfaceConta = null;
+                    Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                    if (contaAtualizada instanceof ContaPoupanca poupancaAtualizada) {
+                        exibir(cliente, poupancaAtualizada, contaController);
+                    }
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(interfaceConta, "Informe um valor numérico válido.",
+                            "Valor inválido", JOptionPane.WARNING_MESSAGE);
+                } catch (RuntimeException ex) {
+                    DialogoErro.exibir(interfaceConta, "realizar o saque", ex);
+                    atualizarSeResultadoIndeterminado(cliente, contaController, ex);
                 }
             });
 
@@ -146,4 +163,28 @@ public class panelPoupanca {
         interfaceConta.setVisible(true);
     }
 
+
+    private static void atualizarSeResultadoIndeterminado(
+            Cliente cliente,
+            ContaPoupancaController contaController,
+            RuntimeException erro
+    ) {
+        if (!(erro instanceof RepositoryException erroRepositorio)
+                || !erroRepositorio.isResultadoIndeterminado()) {
+            return;
+        }
+
+        try {
+            Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+            if (contaAtualizada instanceof ContaPoupanca poupancaAtualizada) {
+                if (interfaceConta != null) {
+                    interfaceConta.dispose();
+                }
+                interfaceConta = null;
+                exibir(cliente, poupancaAtualizada, contaController);
+            }
+        } catch (RuntimeException erroConsulta) {
+            DialogoErro.exibir(interfaceConta, "atualizar os dados exibidos da conta", erroConsulta);
+        }
+    }
 }

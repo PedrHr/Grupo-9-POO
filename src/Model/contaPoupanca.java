@@ -1,14 +1,14 @@
 package Model;
 
-public class contaPoupanca extends Conta {
+public class ContaPoupanca extends Conta {
 
     private double taxaRendimento = 0.010;
 
-    public contaPoupanca(Cliente cliente) {
+    public ContaPoupanca(Cliente cliente) {
         super(TipoConta.POUPANCA, cliente);
     }
 
-    public contaPoupanca(double saldoAtual, Cliente cliente) {
+    public ContaPoupanca(double saldoAtual, Cliente cliente) {
         super(saldoAtual, TipoConta.POUPANCA, cliente);
     }
 

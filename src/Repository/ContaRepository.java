@@ -3,14 +3,34 @@ package Repository;
 import Model.Cliente;
 import Model.Conta;
 
-/** Define as operações comuns de persistência das contas bancárias. */
+/** Define as operações comuns de cadastro, atualização e consulta de contas. */
 public interface ContaRepository {
 
-    String inserirConta(Conta conta);
+    /**
+     * Cadastra uma conta e seus detalhes específicos.
+     *
+     * @param conta conta que será cadastrada
+     * @throws IllegalArgumentException se a conta for nula ou não tiver uma estratégia registrada
+     * @throws RepositoryException se a persistência falhar
+     */
+    void inserirConta(Conta conta);
 
-    String inserirDeposito(Conta conta);
+    /**
+     * Persiste o estado atualizado de uma conta, incluindo seus detalhes específicos.
+     *
+     * @param conta conta atualizada
+     * @throws IllegalArgumentException se a conta for nula ou não tiver uma estratégia registrada
+     * @throws RepositoryException se a atualização falhar
+     */
+    void atualizarConta(Conta conta);
 
-    String sacarValor(Conta conta);
-
+    /**
+     * Busca a conta associada ao cliente.
+     *
+     * @param cliente proprietário da conta
+     * @return conta encontrada ou null quando o cliente ainda não possui conta
+     * @throws IllegalArgumentException se o cliente for nulo ou não tiver identificador válido
+     * @throws RepositoryException se a consulta falhar ou os dados persistidos forem inconsistentes
+     */
     Conta buscarConta(Cliente cliente);
 }
