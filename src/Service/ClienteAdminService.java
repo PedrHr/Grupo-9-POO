@@ -7,6 +7,7 @@ import Model.Cliente;
 import Model.Conta;
 import Model.ContaCorrente;
 import Model.ContaPoupanca;
+import Model.ResultadoExclusaoCliente;
 
 import java.util.Locale;
 import Repository.ClienteAdminRepository;
@@ -299,4 +300,32 @@ public final class ClienteAdminService {
         return repository.pesquisarClientes(
                 termo.trim());
     }
+
+    /**
+     * Solicita a exclusão administrativa de um cliente.
+     *
+     * @param administrador administrador autenticado
+     * @param idCliente identificador do cliente
+     * @return resultado da tentativa de exclusão
+     * @throws SecurityException caso o acesso
+     * não seja autorizado
+     * @throws IllegalArgumentException caso o
+     * identificador seja inválido
+     */
+    public ResultadoExclusaoCliente excluirCliente(
+            Administrador administrador,
+            int idCliente
+    ) {
+        administradorService.verificarSessao(
+                administrador);
+
+        if (idCliente <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Identificador de cliente inválido.");
+        }
+
+        return repository.excluirCliente(idCliente);
+    }
+
 }
