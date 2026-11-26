@@ -40,6 +40,15 @@ public final class ClienteAdminDAO
                     + "OR LOCATE(?, c.cpf) > 0 "
                     + "ORDER BY c.nome, c.idCliente";
 
+    private static final String SQL_ATUALIZAR =
+            "UPDATE Cliente SET nome = ?, cpf = ?, "
+                    + "endereco = ?, email = ? "
+                    + "WHERE idCliente = ?";
+
+    private static final String SQL_VERIFICAR_CLIENTE =
+            "SELECT idCliente FROM Cliente "
+                    + "WHERE idCliente = ? FOR UPDATE";
+
     private final ContaDAO contaDAO;
 
     /**
@@ -159,6 +168,162 @@ public final class ClienteAdminDAO
             );
         }
     }
+
+
+    /**
+     * Atualiza os dados cadastrais de um cliente,
+     * preservando suas informações bancárias.
+     *
+     * @param idCliente identificador do cliente
+     * @param nome novo nome
+     * @param cpf novo CPF
+     * @param endereco novo endereço
+     * @param email novo e-mail
+     * @return true se a atualização for concluída
+     * ou false caso o cliente não exista
+     */
+    @Override
+    public boolean atualizarCliente(
+            int idCliente,
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    ) {
+        boolean commitIniciado = false;
+
+        try (Connection conexao =
+                     ConexaoDAO.abrirConexao()) {
+
+            conexao.setAutoCommit(false);
+
+            try {
+                if (!clienteExiste(conexao, idCliente)) {
+
+                    conexao.rollback();
+
+                    return false;
+                }
+
+                executarAtualizacao(
+                        conexao,
+                        idCliente,
+                        nome,
+                        cpf,
+                        endereco,
+                        email
+                );
+
+                commitIniciado = true;
+
+                conexao.commit();
+
+                return true;
+
+            } catch (SQLException | RuntimeException e) {
+
+                boolean rollbackConcluido =
+                        tentarRollback(conexao, e);
+
+                if (commitIniciado || !rollbackConcluido) {
+
+                    throw new RepositoryException(
+                            "Não foi possível confirmar a atualização. "
+                                    + "Consulte os dados antes de tentar novamente.",
+                            e,
+                            true
+                    );
+                }
+
+                if (e instanceof SQLException
+                        && "23000".equals(
+                        ((SQLException) e).getSQLState())) {
+
+                    throw new RepositoryException(
+                            "Não foi possível atualizar o cliente. "
+                                    + "Verifique se o CPF ou e-mail "
+                                    + "já pertence a outro cliente.",
+                            e
+                    );
+                }
+
+                throw new RepositoryException(
+                        "Não foi possível atualizar "
+                                + "os dados do cliente.",
+                        e
+                );
+            }
+
+        } catch (SQLException e) {
+
+            throw new RepositoryException(
+                    commitIniciado
+                            ? "Não foi possível confirmar a atualização. "
+                              + "Consulte os dados do cliente."
+                            : "Não foi possível iniciar a atualização.",
+                    e,
+                    commitIniciado
+            );
+        }
+    }
+
+    // Verifica a existência do cliente durante a transação.
+    private boolean clienteExiste(
+            Connection conexao,
+            int idCliente
+    ) throws SQLException {
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(
+                             SQL_VERIFICAR_CLIENTE)) {
+
+            stmt.setInt(1, idCliente);
+
+            try (ResultSet resultado =
+                         stmt.executeQuery()) {
+
+                return resultado.next();
+            }
+        }
+    }
+
+
+    // Executa a atualização dos dados cadastrais.
+    private void executarAtualizacao(
+            Connection conexao,
+            int idCliente,
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    ) throws SQLException {
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(SQL_ATUALIZAR)) {
+
+            stmt.setString(1, nome);
+
+            stmt.setString(2, cpf);
+
+            stmt.setString(3, endereco);
+
+            stmt.setString(4, email);
+
+            stmt.setInt(5, idCliente);
+
+            int registrosAtualizados =
+                    stmt.executeUpdate();
+
+            if (registrosAtualizados > 1) {
+
+                throw new SQLException(
+                        "A atualização afetou mais "
+                                + "de um cliente.");
+            }
+        }
+    }
+
+
 
     // Cria o resumo do cliente após as inserções.
     private ClienteResumo criarResumoCadastro(

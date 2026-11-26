@@ -38,4 +38,24 @@ public interface ClienteAdminRepository {
             Cliente cliente,
             Conta conta
     );
+    
+    /**
+     * Atualiza os dados cadastrais de um cliente.
+     *
+     * @param idCliente identificador do cliente
+     * @param nome novo nome
+     * @param cpf novo CPF
+     * @param endereco novo endereço
+     * @param email novo e-mail
+     * @return true se o cliente existir e a atualização
+     * for concluída, ou false caso não exista
+     * @throws RepositoryException caso a atualização falhe
+     */
+    boolean atualizarCliente(
+            int idCliente,
+            String nome,
+            String cpf,
+            String endereco,
+            String email
+    );
 }
