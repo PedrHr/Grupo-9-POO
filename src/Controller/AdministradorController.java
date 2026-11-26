@@ -45,4 +45,10 @@ public final class AdministradorController {
                 senha
         );
     }
+    /**
+     * Encerra a sessão administrativa atual.
+     */
+    public void encerrarSessao() {
+        administradorService.encerrarSessao();
+    }
 }
