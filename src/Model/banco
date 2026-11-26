@@ -28,7 +28,7 @@ foreign key (idContaCorrente) references Conta(numeroConta)
 
 create table contaPoupanca(
 idContaPoupanca int primary key,
-taxaRendimento decimal not null,
+taxaRendimento DECIMAL(8,6) NOT NULL,
 foreign key (idContaPoupanca) references Conta(numeroConta)
 );
 
