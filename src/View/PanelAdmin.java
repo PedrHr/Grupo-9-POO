@@ -680,8 +680,11 @@ public final class PanelAdmin extends JFrame {
 
         btnEditar.setEnabled(false);
 
+        btnEditar.addActionListener(
+                e -> abrirEdicaoCliente());
+
         btnEditar.setToolTipText(
-                "Formulário será implementado posteriormente");
+                "Editar os dados do cliente selecionado");
 
         btnExcluir = new JButton("Excluir");
 
@@ -712,6 +715,38 @@ public final class PanelAdmin extends JFrame {
                 botoes, BorderLayout.EAST);
 
         return painel;
+    }
+
+    // Abre o formulário de edição do cliente selecionado.
+    private void abrirEdicaoCliente() {
+
+        if (carregando || !dadosDisponiveis) {
+            return;
+        }
+
+        ClienteResumo cliente =
+                obterClienteSelecionado();
+
+        if (cliente == null) {
+            return;
+        }
+
+        boolean atualizarListagem =
+                DialogoEdicaoCliente.exibir(
+                        this,
+                        administrador,
+                        clienteController,
+                        cliente
+                );
+
+        if (atualizarListagem) {
+
+            dadosDisponiveis = false;
+
+            campoPesquisa.setText("");
+
+            carregarClientes();
+        }
     }
 
     // Abre o formulário de cadastro administrativo.
@@ -1087,8 +1122,7 @@ public final class PanelAdmin extends JFrame {
 
         atualizarEstadoBotoes();
     }
-
-
+    
     // Controla a disponibilidade das operações.
     private void atualizarEstadoBotoes() {
 
@@ -1109,15 +1143,14 @@ public final class PanelAdmin extends JFrame {
         btnCadastrar.setEnabled(
                 operacoesDisponiveis);
 
-        btnExcluir.setEnabled(
+        btnEditar.setEnabled(
                 operacoesDisponiveis
                         && possuiSelecao);
 
-        // Será habilitado após a implementação
-        // do formulário de edição.
-        btnEditar.setEnabled(false);
+        btnExcluir.setEnabled(
+                operacoesDisponiveis
+                        && possuiSelecao);
     }
-
 
     // Trata falhas ocorridas durante as consultas.
     private void tratarFalhaConsulta(
