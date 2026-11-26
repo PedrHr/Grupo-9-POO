@@ -1,7 +1,10 @@
 
 package Repository;
 
+import Model.Cliente;
 import Model.ClienteResumo;
+import Model.Conta;
+
 import java.util.List;
 
 /**
@@ -11,10 +14,7 @@ import java.util.List;
 public interface ClienteAdminRepository {
 
     /**
-     * Consulta todos os clientes cadastrados.
-     *
      * @return lista dos clientes cadastrados
-     * @throws RepositoryException caso a consulta falhe
      */
     List<ClienteResumo> listarClientes();
 
@@ -22,8 +22,20 @@ public interface ClienteAdminRepository {
      * Pesquisa clientes pelo nome ou CPF.
      *
      * @param termo informação utilizada na pesquisa
-     * @return lista dos clientes encontrados
-     * @throws RepositoryException caso a consulta falhe
+     * @return clientes encontrados
      */
     List<ClienteResumo> pesquisarClientes(String termo);
+
+    /**
+     * Cadastra um cliente e sua conta bancária
+     * em uma única transação.
+     *
+     * @param cliente cliente que será cadastrado
+     * @param conta conta vinculada ao cliente
+     * @return resumo do cliente cadastrado
+     */
+    ClienteResumo cadastrarCliente(
+            Cliente cliente,
+            Conta conta
+    );
 }
