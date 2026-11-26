@@ -15,7 +15,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class PanelRegistro extends JFrame {
+public class panelRegistro extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
@@ -43,7 +43,7 @@ public class PanelRegistro extends JFrame {
     private ButtonGroup grupoConta;
 
     @SuppressWarnings("this-escape")
-    public PanelRegistro(
+    public panelRegistro(
             ClienteController clienteController,
             ContaCorrenteController contaCorrenteController,
             ContaPoupancaController contaPoupancaController,
