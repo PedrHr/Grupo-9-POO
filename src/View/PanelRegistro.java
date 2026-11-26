@@ -130,9 +130,7 @@ public class PanelRegistro extends JFrame {
         painel.setBorder(BorderFactory.createEmptyBorder(
                 40, 35, 30, 35));
 
-        JLabel logo = new JLabel(
-                "<html>System<span style='color:#60A5FA'>"
-                        + "Bank</span></html>");
+        JLabel logo = ComponentesVisuais.criarLogo(36);
 
         logo.setFont(new Font("SansSerif", Font.BOLD, 36));
         logo.setForeground(TemaVisual.BRANCO);

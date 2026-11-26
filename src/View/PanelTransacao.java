@@ -134,9 +134,7 @@ public class PanelTransacao extends JDialog {
                 BorderFactory.createEmptyBorder(
                         22, 30, 24, 30));
 
-        JLabel logo = new JLabel(
-                "<html>System<span style='color:#60A5FA'>"
-                        + "Bank</span></html>");
+        JLabel logo = ComponentesVisuais.criarLogo(22);
 
         logo.setFont(
                 new Font("SansSerif", Font.BOLD, 22));
