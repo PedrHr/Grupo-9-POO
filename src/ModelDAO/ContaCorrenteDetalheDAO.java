@@ -65,7 +65,7 @@ public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
                     return null;
                 }
 
-                contaCorrente conta = new contaCorrente(saldoAtual, Conta.TipoConta.CORRENTE, cliente);
+                contaCorrente conta = new contaCorrente(saldoAtual, cliente);
                 conta.setNumeroConta(numeroConta);
                 conta.setLimiteCredito(rs.getDouble("LIMITECREDITO"));
                 conta.setChaveTransacao(rs.getLong("CHAVETRANSACAO"));

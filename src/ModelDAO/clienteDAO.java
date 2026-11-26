@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import ModelDAO.conexaoDAO;
 
 import Model.Cliente;
+import Repository.ClienteRepository;
 
 public class clienteDAO implements ClienteRepository{
     public String inserirCliente(Cliente cliente){
@@ -47,20 +48,20 @@ public class clienteDAO implements ClienteRepository{
 
 
             if(result.next()) {
-                System.out.println("Cliente encontrado");
+            System.out.println("Cliente encontrado");
 
-                Cliente cliente = new Cliente(
-                        result.getString("nome"),
-                        result.getString("cpf"),
-                        result.getString("endereco"),
-                        result.getString("email"),
-                        result.getString("senha")
-                );
+            Cliente cliente = new Cliente(
+             result.getString("nome"),
+             result.getString("cpf"),
+             result.getString("endereco"),
+             result.getString("email"),
+             result.getString("senha")
+             );
 
-                cliente.setIdCliente(result.getInt("idCliente"));
+            cliente.setIdCliente(result.getInt("idCliente"));
 
-                stmt.close();
-                return cliente;
+            stmt.close();
+            return cliente;
 
             }else{
                 System.out.println("Cliente nao encontrado");

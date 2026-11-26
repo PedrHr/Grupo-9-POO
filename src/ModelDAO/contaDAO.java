@@ -3,6 +3,7 @@ package ModelDAO;
 import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
+import Repository.ContaCorrenteRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Realiza operações de persistência dos dados comuns das contas bancárias. */
-public class contaDAO {
+public class contaDAO implements ContaCorrenteRepository {
 
     private final List<ContaDetalheDAO> persistenciasDetalhe;
 
@@ -21,6 +22,7 @@ public class contaDAO {
         this.persistenciasDetalhe = List.copyOf(persistenciasDetalhe);
     }
 
+    @Override
     public String inserirConta(Conta conta) {
         if (conta == null) {
             return "Não foi possível inserir uma conta inexistente.";
@@ -55,7 +57,6 @@ public class contaDAO {
             persistencia.inserir(conexao, conta);
             conexao.commit();
             return "Conta inserida com sucesso.";
-
         } catch (SQLException e) {
             realizarRollback(conexao, e);
             e.printStackTrace();
@@ -65,10 +66,12 @@ public class contaDAO {
         }
     }
 
+    @Override
     public String inserirDeposito(Conta conta) {
         return atualizarConta(conta, "Depósito inserido com sucesso.", "Erro ao depositar valor na conta.");
     }
 
+    @Override
     public String sacarValor(Conta conta) {
         return atualizarConta(conta, "Valor retirado da sua conta com sucesso!", "Erro ao retirar o valor da conta.");
     }
@@ -111,6 +114,7 @@ public class contaDAO {
         }
     }
 
+    @Override
     public String adicionarChaveTransacao(contaCorrente conta) {
         if (conta == null) {
             return "Não foi possível definir a chave de uma conta inexistente.";
@@ -136,6 +140,7 @@ public class contaDAO {
         }
     }
 
+    @Override
     public Conta buscarConta(Cliente cliente) {
         if (cliente == null || cliente.getIdCliente() <= 0) {
             return null;
@@ -178,7 +183,9 @@ public class contaDAO {
         return persistenciasDetalhe.stream()
                 .filter(persistencia -> persistencia.atende(conta))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Não existe uma estratégia de persistência para " + conta.getClass().getSimpleName()));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Não existe uma estratégia de persistência para " + conta.getClass().getSimpleName()
+                ));
     }
 
     private void realizarRollback(Connection conexao, SQLException excecaoOriginal) {

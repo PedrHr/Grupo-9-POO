@@ -1,23 +1,19 @@
 package Model;
 
-import Controller.contaCorrenteController;
-
-import java.math.BigDecimal;
-
 public class contaCorrente extends Conta {
     private double limiteCredito;
     private long chaveTransacao;
 
-
-    public contaCorrente(TipoConta tipoConta, Cliente cliente) {
-        super(tipoConta, cliente);
+    public contaCorrente(Cliente cliente) {
+        super(TipoConta.CORRENTE, cliente);
     }
 
-    public contaCorrente(double saldoAtual, TipoConta tipoConta, Cliente cliente) {
-        super(saldoAtual, tipoConta, cliente);
+    public contaCorrente(double saldoAtual, Cliente cliente) {
+        super(saldoAtual, TipoConta.CORRENTE, cliente);
+        chaveTransacao = gerarChaveTransacao();
     }
 
-    // GETTERS E SETTERS
+    // Getters e setters
 
     public long gerarChaveTransacao() {
         return this.chaveTransacao = System.currentTimeMillis();
@@ -27,39 +23,47 @@ public class contaCorrente extends Conta {
         return limiteCredito;
     }
 
+    public void setLimiteCredito(double limiteCredito) {
+        this.limiteCredito = limiteCredito;
+    }
+
     public long getChaveTransacao() {
         return chaveTransacao;
     }
 
-    // METODOS DE DOMINIO
+    public void setChaveTransacao(long chaveTransacao) {
+        this.chaveTransacao = chaveTransacao;
+    }
+
+    // Métodos de domínio
 
     @Override
     public String sacarValor(double valorSacar) {
-
-        if (valorSacar > 0) {
-            if (getSaldoAtual() >= valorSacar) {
-                diminuirSaldo(valorSacar);
-            } else if (getSaldoAtual() + limiteCredito >= valorSacar) {
-                double credRestante = valorSacar - getSaldoAtual();
-                limiteCredito -= credRestante;
-                diminuirSaldo(getSaldoAtual());
-            } else {
-                return "Saldo insuficiente";
-            }
-            return "O valor foi sacado com sucesso";
-        } else {
-            return "Não é possivel sacar valor nulos ou negativos";
+        if (!Double.isFinite(valorSacar) || valorSacar <= 0) {
+            return MENSAGEM_SAQUE_INVALIDO;
         }
+
+        if (getSaldoAtual() >= valorSacar) {
+            diminuirSaldo(valorSacar);
+        } else if (getSaldoAtual() + limiteCredito >= valorSacar) {
+            double creditoUtilizado = valorSacar - getSaldoAtual();
+            limiteCredito -= creditoUtilizado;
+            diminuirSaldo(getSaldoAtual());
+        } else {
+            return MENSAGEM_SALDO_INSUFICIENTE;
+        }
+
+        return MENSAGEM_SAQUE_SUCESSO;
     }
 
     @Override
     public String depositarValor(double valorDeposito) {
-        if (valorDeposito > 0) {
-            limiteCredito += valorDeposito /2;
-            aumentarSaldo(valorDeposito);
-            return "Você não pode depositar valores nulos ou negativos";
-        }else{
-            return "Você não pode depositar valores nulos ou negativos";
+        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0) {
+            return MENSAGEM_DEPOSITO_INVALIDO;
         }
+
+        limiteCredito += valorDeposito / 2;
+        aumentarSaldo(valorDeposito);
+        return MENSAGEM_DEPOSITO_SUCESSO;
     }
 }

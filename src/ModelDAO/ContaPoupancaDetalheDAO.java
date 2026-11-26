@@ -60,7 +60,7 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
                     return null;
                 }
 
-                contaPoupanca conta = new contaPoupanca(saldoAtual, Conta.TipoConta.POUPANCA, cliente);
+                contaPoupanca conta = new contaPoupanca(saldoAtual, cliente);
                 conta.setNumeroConta(numeroConta);
                 conta.setTaxaRendimento(rs.getDouble("TAXARENDIMENTO"));
                 return conta;

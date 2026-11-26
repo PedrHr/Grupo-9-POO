@@ -4,27 +4,35 @@ import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
 import ModelDAO.ContaDAOFactory;
-import ModelDAO.contaDAO;
+import Repository.ContaCorrenteRepository;
 
-/** Encaminha as operações da conta corrente para a camada de persistência. */
+/** Encaminha as operações da conta corrente para o repositório recebido. */
 public class contaCorrenteController {
 
-    private final contaDAO contaDAO = ContaDAOFactory.criar();
+    private final ContaCorrenteRepository contaRepository;
+
+    public contaCorrenteController() {
+        this(ContaDAOFactory.criar());
+    }
+
+    public contaCorrenteController(ContaCorrenteRepository contaRepository) {
+        this.contaRepository = contaRepository;
+    }
 
     public void inserirConta(contaCorrente contaCorrente) {
-        contaDAO.inserirConta(contaCorrente);
+        contaRepository.inserirConta(contaCorrente);
     }
 
     public String inserirDeposito(contaCorrente contaCorrente) {
-        return contaDAO.inserirDeposito(contaCorrente);
+        return contaRepository.inserirDeposito(contaCorrente);
     }
 
     public String sacarValor(contaCorrente contaCorrente) {
-        return contaDAO.sacarValor(contaCorrente);
+        return contaRepository.sacarValor(contaCorrente);
     }
 
     public String adicionarChaveTransacao(contaCorrente contaCorrente) {
-        return contaDAO.adicionarChaveTransacao(contaCorrente);
+        return contaRepository.adicionarChaveTransacao(contaCorrente);
     }
 
     public String avisoSaldoInsuficiente() {
@@ -32,7 +40,7 @@ public class contaCorrenteController {
     }
 
     public Conta buscarContaCliente(Cliente cliente) {
-        return contaDAO.buscarConta(cliente);
+        return contaRepository.buscarConta(cliente);
     }
 
     public double getSaldoInicial() {

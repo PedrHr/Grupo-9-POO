@@ -1,14 +1,15 @@
 package Controller;
-import Model.Cliente;
-import Model.Conta;
-import ModelDAO.clienteDAO;
-import ModelDAO.ClienteRepository;
 
+import Model.Cliente;
+import Repository.ClienteRepository;
+import ModelDAO.clienteDAO;
+
+/** Encaminha as operações de clientes para o repositório recebido. */
 public class clienteController {
     private final ClienteRepository clienteRepository;
 
     public clienteController() {
-        this.clienteRepository = new clienteDAO();
+        this(new clienteDAO());
     }
 
     public clienteController(ClienteRepository clienteRepository) {
@@ -16,13 +17,10 @@ public class clienteController {
     }
 
     public void inserirCliente(Cliente cliente) {
-       clienteRepository.inserirCliente(cliente);
+        clienteRepository.inserirCliente(cliente);
     }
 
-    public Cliente buscarCliente(String emailCliente, String senhaCliente){
-     return clienteRepository.buscarCliente(emailCliente, senhaCliente);
-
+    public Cliente buscarCliente(String emailCliente, String senhaCliente) {
+        return clienteRepository.buscarCliente(emailCliente, senhaCliente);
     }
-
-
 }

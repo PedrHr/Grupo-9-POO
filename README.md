@@ -60,13 +60,22 @@ sobre valor, conta de origem, conta de destino e data/hora.
 ### Classes DAO
 As classes DAO são responsáveis pela comunicação entre o sistema e o
 banco de dados, realizando operações de consulta, inserção e atualização.
-A classe `transacaoDAO` concentra as consultas e gravações necessárias à
-persistência das transferências.
+`transacaoDAO` persiste as transferências e `extratoDAO` consulta o histórico,
+separando os dois contratos de acesso a dados.
+
+### Repository
+O pacote `Repository` contém as abstrações utilizadas pelos componentes de
+maior nível: `ClienteRepository`, `ContaRepository`,
+`ContaCorrenteRepository`, `TransferenciaRepository` e `ExtratoRepository`.
+As classes DAO implementam esses contratos. Assim, serviços e controllers
+podem receber abstrações por construtor, sem depender diretamente das classes
+JDBC nas operações que executam.
 
 ### Services
 A classe `TransferenciaService` coordena o caso de uso de transferência e
-valida suas regras de negócio. Ela utiliza o DAO para executar as operações
-necessárias no banco, mantendo essas regras fora da interface gráfica.
+valida suas regras de negócio. Ela depende de `TransferenciaRepository`, e não
+da implementação concreta `transacaoDAO`. As operações de extrato são
+encaminhadas separadamente por `ExtratoRepository`.
 
 ### Persistência dos tipos de conta
 A interface `ContaDetalheDAO` define as operações específicas de persistência
@@ -118,7 +127,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 | Polimorfismo | Uso de `Conta` como tipo geral para manipular objetos de `contaCorrente` e `contaPoupanca`     |
 | `super` | Utilizado nos construtores das subclasses para chamar o construtor de `Conta`                  |
 | Abstração | `Conta` foi definida como classe abstrata através de `abstract`                                |
-| Interfaces | Não foram utilizadas interfaces, pois os comportamentos comuns foram centralizados na classe abstrata `Conta`, utilizando herança e abstração.                                                                                               |
+| Interfaces | Interfaces de repositório (`ClienteRepository`, `ContaRepository`, `TransferenciaRepository` e outras) definem contratos para persistência; `ContaDetalheDAO` define estratégias específicas por modalidade. |
 | Enum | Uso de `enum` na `conta` para definir o conjunto fechado de valores possíveis                  |
 | Tratamento de Exceções | Uso de `try/catch` nas classes DAO para tratar `SQLException` durante operações com o banco de dados |
 | Swing | Interfaces gráficas desenvolvidas com componentes como `JFrame`, `JDialog`, `JButton`, `JTextField` e `JOptionPane` |
@@ -133,3 +142,16 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
   `ContaDetalheDAO`. As implementações `ContaCorrenteDetalheDAO` e
   `ContaPoupancaDetalheDAO` podem ser estendidas com uma nova estratégia registrada
   em `ContaDAOFactory`, sem alterar a lógica central de `contaDAO`.
+
+## 7. Exemplos de LSP, ISP e DIP
+
+- **LSP:** `contaCorrente` e `contaPoupanca` preservam o contrato de depósito de `Conta`:
+  valores inválidos não são informados como sucesso e valores válidos retornam a mensagem de sucesso.
+  O tipo da conta é definido pela própria subclasse, evitando criar uma `contaCorrente`
+  declarada como poupança (ou o contrário).
+- **ISP:** `TransferenciaRepository` e `ExtratoRepository` separam as operações de
+  transferência das consultas de extrato. Os clientes dependem somente do contrato
+  correspondente à sua necessidade.
+- **DIP:** `TransferenciaService` recebe `TransferenciaRepository` por construtor;
+  controllers recebem interfaces de repositório. As implementações JDBC são montadas
+  nos construtores padrão da aplicação, que funcionam como ponto de composição.

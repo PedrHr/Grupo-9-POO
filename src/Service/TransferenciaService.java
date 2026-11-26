@@ -1,7 +1,7 @@
 package Service;
 
 import Model.Transacao;
-import ModelDAO.transacaoDAO;
+import Repository.TransferenciaRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -12,10 +12,11 @@ import java.util.OptionalInt;
 /** Executa as regras de negócio e coordena o caso de uso de transferência. */
 public class TransferenciaService {
 
-    private final transacaoDAO transacaoDAO;
+    private final TransferenciaRepository transferenciaRepository;
 
-    public TransferenciaService(transacaoDAO transacaoDAO) {
-        this.transacaoDAO = transacaoDAO;
+    public TransferenciaService(TransferenciaRepository transferenciaRepository) {
+        this.transferenciaRepository = java.util.Objects.requireNonNull(
+                transferenciaRepository, "O repositório de transferência é obrigatório.");
     }
 
     public String realizarTransferencia(Transacao transacao) {
@@ -36,32 +37,32 @@ public class TransferenciaService {
         boolean transacaoFinalizada = false;
 
         try {
-            transacaoDAO.iniciarTransacao();
+            transferenciaRepository.iniciarTransacao();
             transacaoIniciada = true;
 
             int numeroContaOrigem = transacao.getContaOrigem();
-            OptionalInt origem = transacaoDAO.buscarContaCorrentePorNumero(numeroContaOrigem);
+            OptionalInt origem = transferenciaRepository.buscarContaCorrentePorNumero(numeroContaOrigem);
             if (origem.isEmpty()) {
-                transacaoDAO.cancelarTransacao();
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "A conta de origem não foi encontrada ou não é uma conta corrente.";
             }
 
-            OptionalInt destino = transacaoDAO.buscarContaCorrentePorChave(transacao.getContaDestino());
+            OptionalInt destino = transferenciaRepository.buscarContaCorrentePorChave(transacao.getContaDestino());
             if (destino.isEmpty()) {
-                transacaoDAO.cancelarTransacao();
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "A chave informada não corresponde a uma conta de destino.";
             }
 
             int numeroContaDestino = destino.getAsInt();
             if (numeroContaOrigem == numeroContaDestino) {
-                transacaoDAO.cancelarTransacao();
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "A conta de origem e a conta de destino não podem ser iguais.";
             }
 
-            Map<Integer, BigDecimal> saldos = transacaoDAO.bloquearSaldos(
+            Map<Integer, BigDecimal> saldos = transferenciaRepository.bloquearSaldos(
                     numeroContaOrigem,
                     numeroContaDestino
             );
@@ -69,31 +70,31 @@ public class TransferenciaService {
             BigDecimal saldoDestino = saldos.get(numeroContaDestino);
 
             if (saldoOrigem == null || saldoDestino == null) {
-                transacaoDAO.cancelarTransacao();
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "Não foi possível localizar as duas contas da transferência.";
             }
 
             if (saldoOrigem.compareTo(valor) < 0) {
-                transacaoDAO.cancelarTransacao();
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "Saldo insuficiente para realizar a transferência.";
             }
 
-            if (!transacaoDAO.debitarSaldo(numeroContaOrigem, valor)) {
-                transacaoDAO.cancelarTransacao();
+            if (!transferenciaRepository.debitarSaldo(numeroContaOrigem, valor)) {
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "O saldo mudou ou é insuficiente. A transferência não foi realizada.";
             }
 
-            if (!transacaoDAO.creditarSaldo(numeroContaDestino, valor)) {
-                transacaoDAO.cancelarTransacao();
+            if (!transferenciaRepository.creditarSaldo(numeroContaDestino, valor)) {
+                transferenciaRepository.cancelarTransacao();
                 transacaoFinalizada = true;
                 return "Não foi possível creditar o valor na conta de destino.";
             }
 
-            transacaoDAO.salvarTransacao(transacao, valor, numeroContaDestino);
-            transacaoDAO.confirmarTransacao();
+            transferenciaRepository.salvarTransacao(transacao, valor, numeroContaDestino);
+            transferenciaRepository.confirmarTransacao();
             transacaoFinalizada = true;
 
             transacao.setContaDestino(numeroContaDestino);
@@ -101,7 +102,7 @@ public class TransferenciaService {
         } catch (SQLException e) {
             if (transacaoIniciada && !transacaoFinalizada) {
                 try {
-                    transacaoDAO.cancelarTransacao();
+                    transferenciaRepository.cancelarTransacao();
                 } catch (SQLException erroRollback) {
                     e.addSuppressed(erroRollback);
                 }
@@ -111,7 +112,7 @@ public class TransferenciaService {
         } finally {
             if (transacaoIniciada) {
                 try {
-                    transacaoDAO.restaurarAutoCommit();
+                    transferenciaRepository.restaurarAutoCommit();
                 } catch (SQLException e) {
                     e.printStackTrace();
                 }

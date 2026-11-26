@@ -1,40 +1,42 @@
 package Model;
 
-import javax.swing.*;
+import java.util.Objects;
 
 public abstract class Conta {
+    protected static final String MENSAGEM_DEPOSITO_SUCESSO = "Valor depositado com sucesso";
+    protected static final String MENSAGEM_DEPOSITO_INVALIDO = "O valor do depósito deve ser maior que zero.";
+    protected static final String MENSAGEM_SAQUE_SUCESSO = "Saque realizado com sucesso.";
+    protected static final String MENSAGEM_SAQUE_INVALIDO = "O valor do saque deve ser maior que zero.";
+    protected static final String MENSAGEM_SALDO_INSUFICIENTE = "Saldo insuficiente para realizar o saque.";
+
     private int numeroConta;
     private double saldoAtual = 0;
-    private TipoConta tipoConta;
-    private Cliente cliente;
+    private final TipoConta tipoConta;
+    private final Cliente cliente;
     private double saldoAtualInicial = 0;
 
-    // CONSTRUTOR
-
-    public Conta(TipoConta tipoConta, Cliente cliente) {
-        this.saldoAtual = 0;
-        this.tipoConta = tipoConta;
-        this.cliente = cliente;
+    protected Conta(TipoConta tipoConta, Cliente cliente) {
+        this(0, tipoConta, cliente);
     }
 
-    public Conta(double saldoAtual, TipoConta tipoConta, Cliente cliente) {
+    protected Conta(double saldoAtual, TipoConta tipoConta, Cliente cliente) {
+        if (!Double.isFinite(saldoAtual) || saldoAtual < 0) {
+            throw new IllegalArgumentException("O saldo inicial deve ser um valor finito e não negativo.");
+        }
         this.saldoAtual = saldoAtual;
-        this.tipoConta = tipoConta;
-        this.cliente = cliente;
+        this.tipoConta = Objects.requireNonNull(tipoConta, "O tipo da conta é obrigatório.");
+        this.cliente = Objects.requireNonNull(cliente, "O cliente da conta é obrigatório.");
     }
 
     public enum TipoConta {
         CORRENTE, POUPANCA
     }
 
-    // GETTERS E SETTERS
-
     public TipoConta getTipoConta() {
         return tipoConta;
     }
 
     public int getNumeroConta() {
-
         return numeroConta;
     }
 
@@ -54,15 +56,15 @@ public abstract class Conta {
         return cliente.getIdCliente();
     }
 
-    // METODOS DE DOMINIO
+    // Métodos de domínio
 
     public String depositarValor(double valorDeposito) {
-        if (valorDeposito > 0) {
-            this.saldoAtual = (getSaldoAtual() + valorDeposito);
-            return "Valor depositado com sucesso";
-        }else {
-            return "Voce nao pode depositar valores nulos ou negativos";
+        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0) {
+            return MENSAGEM_DEPOSITO_INVALIDO;
         }
+
+        aumentarSaldo(valorDeposito);
+        return MENSAGEM_DEPOSITO_SUCESSO;
     }
 
     public void aplicarTaxa(double taxaRendimento, double valorDeposito) {
@@ -70,14 +72,15 @@ public abstract class Conta {
     }
 
     public String sacarValor(double valorSacar) {
-        if (valorSacar > 0 && saldoAtual >= valorSacar) {
-            if (this.saldoAtual >= valorSacar) {
-                this.saldoAtual -= valorSacar;
-            }
-        } else {
-            return "Seu é Saldo insuficiente para prosseguir com a operação";
+        if (!Double.isFinite(valorSacar) || valorSacar <= 0) {
+            return MENSAGEM_SAQUE_INVALIDO;
         }
-        return "Saldo sacado com sucesso!";
+        if (saldoAtual < valorSacar) {
+            return MENSAGEM_SALDO_INSUFICIENTE;
+        }
+
+        diminuirSaldo(valorSacar);
+        return MENSAGEM_SAQUE_SUCESSO;
     }
 
     public void diminuirSaldo(double valorSacar) {
@@ -87,9 +90,8 @@ public abstract class Conta {
     }
 
     public void aumentarSaldo(double valorDeposito) {
-        if (valorDeposito > 0) {
+        if (Double.isFinite(valorDeposito) && valorDeposito > 0) {
             this.saldoAtual += valorDeposito;
         }
     }
-
 }

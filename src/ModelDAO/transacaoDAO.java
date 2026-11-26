@@ -1,6 +1,7 @@
 package ModelDAO;
 
 import Model.Transacao;
+import Repository.TransferenciaRepository;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -9,14 +10,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 
 /** Realiza consultas e gravações relacionadas às transferências bancárias. */
-public class transacaoDAO {
+public class transacaoDAO implements TransferenciaRepository {
 
     public void iniciarTransacao() throws SQLException {
         obterConexao().setAutoCommit(false);
@@ -24,13 +23,9 @@ public class transacaoDAO {
 
     public OptionalInt buscarContaCorrentePorNumero(int numeroConta) throws SQLException {
         String sql = "SELECT IDCONTACORRENTE FROM CONTACORRENTE WHERE IDCONTACORRENTE = ?";
-
         try (PreparedStatement stmt = obterConexao().prepareStatement(sql)) {
-
             stmt.setInt(1, numeroConta);
-
             try (ResultSet rs = stmt.executeQuery()) {
-
                 if (rs.next()) {
                     return OptionalInt.of(rs.getInt("IDCONTACORRENTE"));
                 }
@@ -126,38 +121,6 @@ public class transacaoDAO {
 
     public void restaurarAutoCommit() throws SQLException {
         obterConexao().setAutoCommit(true);
-    }
-
-    public List<Transacao> buscarExtrato(int numeroConta) {
-        List<Transacao> transacoes = new ArrayList<>();
-        String sql = "SELECT VALOR, CONTAORIGEM, CONTADestino, DATATRANSACAO " +
-                "FROM TRANSACAO WHERE CONTAORIGEM = ? OR CONTADestino = ? " +
-                "ORDER BY DATATRANSACAO DESC";
-
-        try (PreparedStatement stmt = obterConexao().prepareStatement(sql)) {
-            stmt.setInt(1, numeroConta);
-            stmt.setInt(2, numeroConta);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    Timestamp timestamp = rs.getTimestamp("DATATRANSACAO");
-                    if (timestamp == null) {
-                        continue;
-                    }
-
-                    Transacao transacao = new Transacao(
-                            rs.getDouble("VALOR"),
-                            rs.getInt("CONTAORIGEM"),
-                            rs.getInt("CONTADestino"),
-                            timestamp.toLocalDateTime()
-                    );
-                    transacoes.add(transacao);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return transacoes;
     }
 
     private Connection obterConexao() throws SQLException {

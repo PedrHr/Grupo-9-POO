@@ -13,7 +13,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class panelRegistro extends JFrame {
+public class   panelRegistro extends JFrame {
 
     private JTextField nome;
     private JTextField cpf;
@@ -228,13 +228,13 @@ public class panelRegistro extends JFrame {
 
                 // CRIAÇÃO DAS CONTAS
                 if (radioCorrente.isSelected()) {
-                    contaCorrente corrente = new contaCorrente(Conta.TipoConta.CORRENTE, cliente);
+                    contaCorrente corrente = new contaCorrente(cliente);
                     contaCorrenteController controlCorrente = new contaCorrenteController();
                     controlCorrente.inserirConta(corrente);
-                    JOptionPane.showMessageDialog(null, "Conta registrada com sucesso");
+                    JOptionPane.showMessageDialog(null, "Conta corrente registrada com sucesso");
                 } else {
                     contaPoupancaController contaPoupanca = new contaPoupancaController();
-                    contaPoupanca poupanca = new contaPoupanca(Conta.TipoConta.POUPANCA, cliente);
+                    contaPoupanca poupanca = new contaPoupanca(cliente);
                     contaPoupancaController inserirPoupanca = new contaPoupancaController();
                     inserirPoupanca.inserirConta(poupanca);
                     JOptionPane.showMessageDialog(null, "Conta registrada com sucesso");
