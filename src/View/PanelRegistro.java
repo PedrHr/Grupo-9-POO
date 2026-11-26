@@ -12,7 +12,10 @@ import Repository.RepositoryException;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.concurrent.ExecutionException;
+import java.util.Objects;
 
 /**
  * Interface responsável pelo cadastro de novos clientes
@@ -26,6 +29,7 @@ public class PanelRegistro extends JFrame {
     private final transient ContaCorrenteController contaCorrenteController;
     private final transient ContaPoupancaController contaPoupancaController;
     private final transient TransacaoController transacaoController;
+    private final transient Runnable acaoVoltarLogin;
 
     private JTextField nome;
     private JTextField cpf;
@@ -61,7 +65,8 @@ public class PanelRegistro extends JFrame {
             ClienteController clienteController,
             ContaCorrenteController contaCorrenteController,
             ContaPoupancaController contaPoupancaController,
-            TransacaoController transacaoController
+            TransacaoController transacaoController,
+            Runnable acaoVoltarLogin
     ) {
         super("SystemBank | Cadastro");
 
@@ -69,6 +74,7 @@ public class PanelRegistro extends JFrame {
         this.contaCorrenteController = contaCorrenteController;
         this.contaPoupancaController = contaPoupancaController;
         this.transacaoController = transacaoController;
+        this.acaoVoltarLogin = Objects.requireNonNull(acaoVoltarLogin);
 
         configurarJanela();
         montarInterface();
@@ -89,12 +95,10 @@ public class PanelRegistro extends JFrame {
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
-        addWindowListener(new java.awt.event.WindowAdapter() {
+        addWindowListener(new WindowAdapter() {
             @Override
-            public void windowClosing(java.awt.event.WindowEvent e) {
-                if (!cadastrando) {
-                    voltarLogin();
-                }
+            public void windowClosing(WindowEvent e) {
+                voltarLogin();
             }
         });
     }
@@ -757,20 +761,15 @@ public class PanelRegistro extends JFrame {
                         : Cursor.DEFAULT_CURSOR));
     }
 
-    // Retorna à tela de autenticação.
+    // Retorna à tela de login da aplicação.
     private void voltarLogin() {
         if (cadastrando) {
             return;
         }
 
-        new PanelLogin(
-                clienteController,
-                contaCorrenteController,
-                contaPoupancaController,
-                transacaoController
-        );
-
         dispose();
+
+        acaoVoltarLogin.run();
     }
 
     /**
