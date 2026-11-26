@@ -1,456 +1,770 @@
 
 package View;
 
+import Controller.AdministradorController;
+import Controller.ClienteAdminController;
 import Controller.ClienteController;
 import Controller.ContaCorrenteController;
 import Controller.ContaPoupancaController;
 import Controller.TransacaoController;
+
+import Model.Administrador;
 import Model.Cliente;
 import Model.Conta;
 import Model.ContaCorrente;
 import Model.ContaPoupanca;
 
 import javax.swing.*;
+
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Interface de autenticação dos clientes do SystemBank.
- * Responsável pela apresentação do formulário de login
- * e pelo direcionamento para a conta bancária.
+ * Interface responsável pela autenticação
+ * dos clientes e administradores do SystemBank.
  */
-public class PanelLogin extends JFrame {
+public final class PanelLogin extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    private final transient ClienteController clienteController;
-    private final transient ContaCorrenteController contaCorrenteController;
-    private final transient ContaPoupancaController contaPoupancaController;
-    private final transient TransacaoController transacaoController;
+    private final transient ClienteController
+            clienteController;
 
-    private JTextField email;
-    private JPasswordField senha;
+    private final transient ContaCorrenteController
+            contaCorrenteController;
 
-    private JLabel erroEmail;
-    private JLabel erroSenha;
-    private JLabel mensagemLogin;
+    private final transient ContaPoupancaController
+            contaPoupancaController;
+
+    private final transient TransacaoController
+            transacaoController;
+
+    private final transient AdministradorController
+            administradorController;
+
+    private final transient ClienteAdminController
+            clienteAdminController;
+
+    private JTextField campoEmail;
+    private JPasswordField campoSenha;
+
+    private JRadioButton radioCliente;
+    private JRadioButton radioAdministrador;
 
     private JButton btnEntrar;
     private JButton btnRegistro;
+    private JButton btnCancelar;
+
+    private JToggleButton btnMostrarSenha;
+
+    private JLabel labelStatus;
+    private JLabel labelOrientacao;
+
+    private boolean processando;
 
     /**
-     * Inicializa a interface de login.
+     * Inicializa a tela de login.
      *
      * @param clienteController controller de clientes
      * @param contaCorrenteController controller de contas correntes
      * @param contaPoupancaController controller de poupança
      * @param transacaoController controller de transações
+     * @param administradorController controller de autenticação administrativa
+     * @param clienteAdminController controller de gerenciamento de clientes
      */
-    @SuppressWarnings("this-escape")
     public PanelLogin(
             ClienteController clienteController,
             ContaCorrenteController contaCorrenteController,
             ContaPoupancaController contaPoupancaController,
-            TransacaoController transacaoController
+            TransacaoController transacaoController,
+            AdministradorController administradorController,
+            ClienteAdminController clienteAdminController
     ) {
         super("SystemBank | Login");
 
-        this.clienteController = clienteController;
-        this.contaCorrenteController = contaCorrenteController;
-        this.contaPoupancaController = contaPoupancaController;
-        this.transacaoController = transacaoController;
+        this.clienteController =
+                Objects.requireNonNull(clienteController);
+
+        this.contaCorrenteController =
+                Objects.requireNonNull(contaCorrenteController);
+
+        this.contaPoupancaController =
+                Objects.requireNonNull(contaPoupancaController);
+
+        this.transacaoController =
+                Objects.requireNonNull(transacaoController);
+
+        this.administradorController =
+                Objects.requireNonNull(administradorController);
+
+        this.clienteAdminController =
+                Objects.requireNonNull(clienteAdminController);
 
         configurarJanela();
         montarInterface();
-
-        getRootPane().setDefaultButton(btnEntrar);
+        atualizarPerfilAcesso();
 
         setLocationRelativeTo(null);
         setVisible(true);
 
-        email.requestFocusInWindow();
+        campoEmail.requestFocusInWindow();
     }
 
     // Configura as propriedades da janela.
     private void configurarJanela() {
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1000, 620);
-        setMinimumSize(new Dimension(860, 560));
-        setResizable(true);
+
+        setSize(1000, 680);
+
+        setMinimumSize(
+                new Dimension(850, 620));
+
+        setDefaultCloseOperation(
+                JFrame.DO_NOTHING_ON_CLOSE);
+
+        addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosing(WindowEvent e) {
+
+                sairSistema();
+            }
+        });
     }
 
-    // Organiza os dois lados da tela.
+    // Organiza as regiões da interface.
     private void montarInterface() {
-        JPanel painelPrincipal = new JPanel(new BorderLayout());
 
-        painelPrincipal.add(criarPainelIdentidade(),
+        JPanel painelPrincipal =
+                new JPanel(new BorderLayout());
+
+        painelPrincipal.setBackground(
+                TemaVisual.FUNDO);
+
+        painelPrincipal.add(
+                criarPainelInstitucional(),
                 BorderLayout.WEST);
 
-        painelPrincipal.add(criarPainelFormulario(),
+        painelPrincipal.add(
+                criarPainelLogin(),
                 BorderLayout.CENTER);
 
         setContentPane(painelPrincipal);
+
+        getRootPane().setDefaultButton(
+                btnEntrar);
     }
 
-    // Cria o painel esquerdo com a identidade do banco.
-    private JPanel criarPainelIdentidade() {
-        JPanel painel = new JPanel(new BorderLayout());
+    // Cria a região de identidade visual.
+    private JPanel criarPainelInstitucional() {
 
-        painel.setBackground(TemaVisual.AZUL_ESCURO);
-        painel.setPreferredSize(new Dimension(380, 0));
+        JPanel painel = new JPanel();
 
-        painel.setBorder(BorderFactory.createEmptyBorder(
-                40, 35, 30, 35));
+        painel.setLayout(
+                new BoxLayout(
+                        painel, BoxLayout.Y_AXIS));
 
-        JLabel logo = ComponentesVisuais.criarLogo(36);
+        painel.setBackground(
+                TemaVisual.AZUL_ESCURO);
 
-        logo.setFont(new Font("SansSerif", Font.BOLD, 36));
-        logo.setForeground(TemaVisual.BRANCO);
+        painel.setPreferredSize(
+                new Dimension(350, 0));
 
-        painel.add(logo, BorderLayout.NORTH);
+        painel.setBorder(
+                BorderFactory.createEmptyBorder(
+                        45, 30, 35, 30));
 
-        JPanel apresentacao = new JPanel(new GridBagLayout());
-        apresentacao.setOpaque(false);
+        JLabel logo =
+                ComponentesVisuais.criarLogo(32);
 
-        JLabel texto = new JLabel(
-                "<html>"
-                        + "<span style='font-size:23pt;color:white;'>"
-                        + "<b>Seu banco.</b></span><br>"
-                        + "<span style='font-size:20pt;color:#60A5FA;'>"
-                        + "<b>Suas possibilidades.</b></span>"
-                        + "<br><br>"
-                        + "<span style='font-size:11pt;color:#CBD5E1;'>"
-                        + "Gerencie suas finanças com<br>"
-                        + "praticidade e segurança."
-                        + "</span></html>"
-        );
+        logo.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        texto.setFont(TemaVisual.FONTE_PADRAO);
+        JLabel categoria =
+                new JLabel("INTERNET BANKING");
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.weightx = 1;
-        gbc.anchor = GridBagConstraints.WEST;
+        categoria.setForeground(
+                new Color(148, 163, 184));
 
-        apresentacao.add(texto, gbc);
+        categoria.setFont(
+                TemaVisual.FONTE_BOTAO);
 
-        painel.add(apresentacao, BorderLayout.CENTER);
+        categoria.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        JLabel rodape = new JLabel("SYSTEMBANK • GRUPO 9");
-        rodape.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        rodape.setForeground(new Color(148, 163, 184));
+        JLabel titulo = new JLabel(
+                "<html>Seu banco,<br>"
+                        + "mais perto<br>de você.</html>");
 
-        painel.add(rodape, BorderLayout.SOUTH);
+        titulo.setFont(
+                new Font(
+                        "SansSerif", Font.BOLD, 36));
+
+        titulo.setForeground(TemaVisual.BRANCO);
+
+        titulo.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        JLabel descricao = new JLabel(
+                "<html>Segurança e praticidade<br>"
+                        + "para acessar sua conta.</html>");
+
+        descricao.setFont(
+                TemaVisual.FONTE_PADRAO);
+
+        descricao.setForeground(
+                new Color(203, 213, 225));
+
+        descricao.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        JLabel rodape =
+                new JLabel("SYSTEMBANK • GRUPO 9");
+
+        rodape.setForeground(
+                new Color(148, 163, 184));
+
+        rodape.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        painel.add(logo);
+        painel.add(Box.createVerticalStrut(8));
+        painel.add(categoria);
+
+        painel.add(Box.createVerticalGlue());
+
+        painel.add(titulo);
+        painel.add(Box.createVerticalStrut(18));
+        painel.add(descricao);
+
+        painel.add(Box.createVerticalGlue());
+
+        painel.add(rodape);
 
         return painel;
     }
 
-    // Cria o formulário de autenticação.
-    private JPanel criarPainelFormulario() {
-        JPanel painel = new JPanel(new GridBagLayout());
-        painel.setBackground(TemaVisual.BRANCO);
+    // Centraliza o formulário de autenticação.
+    private JPanel criarPainelLogin() {
 
-        JPanel formulario = new JPanel(new GridBagLayout());
-        formulario.setBackground(TemaVisual.BRANCO);
+        JPanel painel =
+                new JPanel(new GridBagLayout());
 
-        GridBagConstraints gbc = new GridBagConstraints();
+        painel.setBackground(
+                TemaVisual.FUNDO);
+
+        painel.setBorder(
+                BorderFactory.createEmptyBorder(
+                        20, 35, 20, 35));
+
+        GridBagConstraints gbc =
+                new GridBagConstraints();
 
         gbc.gridx = 0;
         gbc.gridy = 0;
-        gbc.weightx = 1;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
 
-        // Título
-        JLabel titulo = new JLabel("Bem-vindo de volta!");
-        titulo.setFont(TemaVisual.FONTE_TITULO);
+        gbc.weightx = 1;
+
+        gbc.fill =
+                GridBagConstraints.HORIZONTAL;
+
+        painel.add(
+                criarFormulario(), gbc);
+
+        return painel;
+    }
+
+    // Organiza os componentes do formulário.
+    private JPanel criarFormulario() {
+
+        JPanel painel = new JPanel();
+
+        painel.setLayout(
+                new BoxLayout(
+                        painel, BoxLayout.Y_AXIS));
+
+        painel.setBackground(
+                TemaVisual.BRANCO);
+
+        painel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                TemaVisual.BORDA),
+                        BorderFactory.createEmptyBorder(
+                                25, 25, 25, 25)
+                ));
+
+        JLabel titulo =
+                new JLabel("Acessar o sistema");
+
+        titulo.setFont(
+                TemaVisual.FONTE_TITULO);
+
         titulo.setForeground(TemaVisual.TEXTO);
 
-        adicionarLinha(formulario, titulo, gbc, 0, 5);
+        titulo.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        // Subtítulo
-        JLabel subtitulo = new JLabel(
-                "Acesse sua conta para continuar.");
+        labelOrientacao = new JLabel();
 
-        subtitulo.setForeground(TemaVisual.TEXTO_SECUNDARIO);
+        labelOrientacao.setFont(
+                TemaVisual.FONTE_PADRAO);
 
-        adicionarLinha(formulario, subtitulo, gbc, 0, 25);
-
-        // Campo de e-mail
-        JLabel labelEmail = criarRotulo("E-mail");
-
-        email = new JTextField(24);
-        TemaVisual.estilizarCampo(email);
-
-        labelEmail.setLabelFor(email);
-        labelEmail.setDisplayedMnemonic('E');
-
-        erroEmail = criarLabelErro();
-
-        adicionarLinha(formulario, labelEmail, gbc, 0, 6);
-        adicionarLinha(formulario, email, gbc, 0, 3);
-        adicionarLinha(formulario, erroEmail, gbc, 0, 12);
-
-        // Campo de senha
-        JLabel labelSenha = criarRotulo("Senha");
-
-        senha = new JPasswordField(24);
-        TemaVisual.estilizarCampo(senha);
-
-        labelSenha.setLabelFor(senha);
-        labelSenha.setDisplayedMnemonic('S');
-
-        erroSenha = criarLabelErro();
-
-        adicionarLinha(formulario, labelSenha, gbc, 0, 6);
-        adicionarLinha(formulario, criarPainelSenha(), gbc, 0, 3);
-        adicionarLinha(formulario, erroSenha, gbc, 0, 4);
-
-        // Feedback da autenticação
-        mensagemLogin = criarLabelErro();
-
-        adicionarLinha(formulario, mensagemLogin, gbc, 0, 12);
-
-        // Botão de login
-        btnEntrar = new JButton("Entrar na minha conta");
-
-        TemaVisual.estilizarBotaoPrincipal(btnEntrar);
-
-        btnEntrar.addActionListener(e -> realizarLogin());
-
-        adicionarLinha(formulario, btnEntrar, gbc, 0, 20);
-
-        // Registro
-        JLabel textoRegistro = new JLabel(
-                "Ainda não tem conta?",
-                SwingConstants.CENTER);
-
-        textoRegistro.setForeground(
+        labelOrientacao.setForeground(
                 TemaVisual.TEXTO_SECUNDARIO);
 
-        adicionarLinha(formulario, textoRegistro, gbc, 0, 2);
+        labelOrientacao.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        btnRegistro = criarBotaoLink("Criar minha conta");
+        painel.add(titulo);
 
-        btnRegistro.addActionListener(e -> abrirRegistro());
+        painel.add(Box.createVerticalStrut(8));
 
-        adicionarLinha(formulario, btnRegistro, gbc, 0, 12);
+        painel.add(labelOrientacao);
 
-        // Botão de saída
-        JButton btnSair = criarBotaoLink("Sair do sistema");
-        btnSair.setForeground(TemaVisual.TEXTO_SECUNDARIO);
+        painel.add(Box.createVerticalStrut(22));
 
-        btnSair.addActionListener(e -> System.exit(0));
+        painel.add(criarSelecaoPerfil());
 
-        adicionarLinha(formulario, btnSair, gbc, 0, 0);
+        painel.add(Box.createVerticalStrut(18));
 
-        // Centraliza o formulário na área branca.
-        GridBagConstraints externo = new GridBagConstraints();
+        campoEmail = new JTextField();
 
-        externo.weightx = 1;
-        externo.fill = GridBagConstraints.HORIZONTAL;
-        externo.insets = new Insets(25, 40, 25, 40);
+        FormularioVisual.adicionarCampo(
+                painel,
+                "E-mail",
+                campoEmail);
 
-        painel.add(formulario, externo);
+        painel.add(criarCampoSenha());
+
+        painel.add(Box.createVerticalStrut(10));
+
+        labelStatus = new JLabel(" ");
+
+        labelStatus.setFont(
+                new Font(
+                        "SansSerif", Font.PLAIN, 12));
+
+        labelStatus.setForeground(
+                TemaVisual.TEXTO_SECUNDARIO);
+
+        labelStatus.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        painel.add(labelStatus);
+
+        painel.add(Box.createVerticalStrut(12));
+
+        painel.add(criarBotoes());
 
         return painel;
     }
 
-    // Agrupa a senha e o botão de visibilidade.
-    private JPanel criarPainelSenha() {
-        JPanel painel = new JPanel(new BorderLayout(6, 0));
+    // Cria a seleção do perfil de acesso.
+    private JPanel criarSelecaoPerfil() {
+
+        JPanel painel = new JPanel();
+
+        painel.setLayout(
+                new BoxLayout(
+                        painel, BoxLayout.Y_AXIS));
+
         painel.setOpaque(false);
 
-        char echoCharPadrao = senha.getEchoChar();
+        painel.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        JButton btnMostrar = new JButton("Mostrar");
+        JLabel titulo =
+                new JLabel("Tipo de acesso");
 
-        TemaVisual.estilizarBotaoSecundario(btnMostrar);
+        titulo.setFont(
+                TemaVisual.FONTE_BOTAO);
 
-        btnMostrar.setFont(
-                new Font("SansSerif", Font.PLAIN, 12));
+        titulo.setForeground(TemaVisual.TEXTO);
 
-        btnMostrar.setToolTipText("Mostrar ou ocultar senha");
+        titulo.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-        btnMostrar.addActionListener(e -> {
-            boolean senhaOculta = senha.getEchoChar() != 0;
+        radioCliente =
+                new JRadioButton("Cliente", true);
 
-            if (senhaOculta) {
-                senha.setEchoChar((char) 0);
-                btnMostrar.setText("Ocultar");
-            } else {
-                senha.setEchoChar(echoCharPadrao);
-                btnMostrar.setText("Mostrar");
-            }
-        });
+        radioAdministrador =
+                new JRadioButton("Administrador");
 
-        painel.add(senha, BorderLayout.CENTER);
-        painel.add(btnMostrar, BorderLayout.EAST);
+        ButtonGroup grupo = new ButtonGroup();
+
+        grupo.add(radioCliente);
+
+        grupo.add(radioAdministrador);
+
+        JPanel opcoes = new JPanel(
+                new GridLayout(1, 2, 10, 0));
+
+        opcoes.setOpaque(false);
+
+        opcoes.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        opcoes.add(
+                criarOpcaoPerfil(radioCliente));
+
+        opcoes.add(
+                criarOpcaoPerfil(radioAdministrador));
+
+        radioCliente.addActionListener(
+                e -> atualizarPerfilAcesso());
+
+        radioAdministrador.addActionListener(
+                e -> atualizarPerfilAcesso());
+
+        painel.add(titulo);
+        painel.add(Box.createVerticalStrut(8));
+        painel.add(opcoes);
 
         return painel;
     }
 
-    // Cria os rótulos dos campos.
-    private JLabel criarRotulo(String texto) {
-        JLabel label = new JLabel(texto);
-
-        label.setFont(TemaVisual.FONTE_BOTAO);
-        label.setForeground(TemaVisual.TEXTO);
-
-        return label;
-    }
-
-    // Cria um botão com aparência de link.
-    private JButton criarBotaoLink(String texto) {
-        JButton botao = new JButton(texto);
-
-        botao.setFont(TemaVisual.FONTE_BOTAO);
-        botao.setForeground(TemaVisual.PRIMARIA);
-        botao.setContentAreaFilled(false);
-        botao.setBorderPainted(false);
-        botao.setFocusPainted(true);
-        botao.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        botao.setMargin(new Insets(4, 8, 4, 8));
-
-        return botao;
-    }
-
-    // Adiciona um componente em uma nova linha.
-    private void adicionarLinha(
-            JPanel painel,
-            JComponent componente,
-            GridBagConstraints gbc,
-            int margemSuperior,
-            int margemInferior
+    // Padroniza visualmente uma opção de perfil.
+    private JPanel criarOpcaoPerfil(
+            JRadioButton radio
     ) {
-        gbc.insets = new Insets(
-                margemSuperior, 0, margemInferior, 0);
+        JPanel painel =
+                new JPanel(new BorderLayout());
 
-        painel.add(componente, gbc);
-        gbc.gridy++;
+        radio.setFont(TemaVisual.FONTE_BOTAO);
+
+        radio.setForeground(TemaVisual.TEXTO);
+
+        radio.setOpaque(false);
+
+        painel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                TemaVisual.BORDA),
+                        BorderFactory.createEmptyBorder(
+                                8, 10, 8, 10)
+                ));
+
+        painel.add(radio, BorderLayout.CENTER);
+
+        Runnable atualizarCor = () -> {
+
+            painel.setBackground(
+                    radio.isSelected()
+                            ? new Color(239, 246, 255)
+                            : TemaVisual.BRANCO
+            );
+        };
+
+        radio.addItemListener(
+                e -> atualizarCor.run());
+
+        atualizarCor.run();
+
+        return painel;
     }
 
-    // Cria os avisos de erro.
-    private JLabel criarLabelErro() {
-        JLabel label = new JLabel(" ");
+    // Cria o campo de senha e sua visualização.
+    private JPanel criarCampoSenha() {
 
-        label.setForeground(TemaVisual.ERRO);
-        label.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        JPanel painel =
+                new JPanel(new BorderLayout(0, 6));
 
-        return label;
+        painel.setOpaque(false);
+
+        painel.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        JLabel titulo =
+                new JLabel("Senha");
+
+        titulo.setFont(
+                TemaVisual.FONTE_PADRAO);
+
+        campoSenha =
+                new JPasswordField();
+
+        TemaVisual.estilizarCampo(campoSenha);
+
+        titulo.setLabelFor(campoSenha);
+
+        char caractereOriginal =
+                campoSenha.getEchoChar();
+
+        btnMostrarSenha =
+                new JToggleButton("Mostrar");
+
+        btnMostrarSenha.setFont(
+                TemaVisual.FONTE_PADRAO);
+
+        btnMostrarSenha.setToolTipText(
+                "Mostrar ou ocultar a senha");
+
+        btnMostrarSenha.addActionListener(e -> {
+
+            boolean mostrar =
+                    btnMostrarSenha.isSelected();
+
+            campoSenha.setEchoChar(
+                    mostrar
+                            ? (char) 0
+                            : caractereOriginal);
+
+            btnMostrarSenha.setText(
+                    mostrar
+                            ? "Ocultar"
+                            : "Mostrar");
+        });
+
+        JPanel entrada =
+                new JPanel(new BorderLayout(8, 0));
+
+        entrada.setOpaque(false);
+
+        entrada.add(
+                campoSenha, BorderLayout.CENTER);
+
+        entrada.add(
+                btnMostrarSenha, BorderLayout.EAST);
+
+        entrada.setPreferredSize(
+                new Dimension(100, 38));
+
+        painel.add(
+                titulo, BorderLayout.NORTH);
+
+        painel.add(
+                entrada, BorderLayout.CENTER);
+
+        painel.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE, 70));
+
+        return painel;
     }
 
-    // Limpa as mensagens anteriores.
-    private void limparErros() {
-        erroEmail.setText(" ");
-        erroSenha.setText(" ");
-        mensagemLogin.setText(" ");
+    // Cria os botões de autenticação e navegação.
+    private JPanel criarBotoes() {
+
+        JPanel painel = new JPanel();
+
+        painel.setLayout(
+                new BoxLayout(
+                        painel, BoxLayout.Y_AXIS));
+
+        painel.setOpaque(false);
+
+        painel.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        btnEntrar = new JButton("Entrar");
+
+        TemaVisual.estilizarBotaoPrincipal(
+                btnEntrar);
+
+        btnEntrar.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE, 42));
+
+        btnEntrar.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        btnEntrar.addActionListener(
+                e -> realizarLogin());
+
+        btnRegistro =
+                new JButton("Não tem conta? Cadastre-se");
+
+        TemaVisual.estilizarBotaoSecundario(
+                btnRegistro);
+
+        btnRegistro.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE, 38));
+
+        btnRegistro.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        btnRegistro.addActionListener(
+                e -> abrirRegistro());
+
+        btnCancelar = new JButton("Sair do sistema");
+
+        TemaVisual.estilizarBotaoSecundario(
+                btnCancelar);
+
+        btnCancelar.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE, 38));
+
+        btnCancelar.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        btnCancelar.addActionListener(
+                e -> sairSistema());
+
+        painel.add(btnEntrar);
+
+        painel.add(Box.createVerticalStrut(10));
+
+        painel.add(btnRegistro);
+
+        painel.add(Box.createVerticalStrut(10));
+
+        painel.add(btnCancelar);
+
+        return painel;
     }
 
-    // Verifica o preenchimento dos campos.
-    private boolean validarCampos(
-            String emailLogin, String senhaLogin
-    ) {
-        boolean valido = true;
+    // Atualiza os componentes conforme o perfil.
+    private void atualizarPerfilAcesso() {
 
-        if (emailLogin.isEmpty()) {
-            erroEmail.setText(
-                    MensagensValidacao.campoObrigatorio("e-mail"));
-            email.requestFocusInWindow();
-            valido = false;
-        }
+        boolean acessoAdministrativo =
+                radioAdministrador.isSelected();
 
-        if (senhaLogin.isEmpty()) {
-            erroSenha.setText(
-                    MensagensValidacao.campoObrigatorio("senha"));
+        btnEntrar.setText(
+                acessoAdministrativo
+                        ? "Acessar painel administrativo"
+                        : "Entrar na minha conta");
 
-            if (valido) {
-                senha.requestFocusInWindow();
-            }
+        btnRegistro.setVisible(
+                !acessoAdministrativo);
 
-            valido = false;
-        }
+        labelOrientacao.setText(
+                acessoAdministrativo
+                        ? "Acesso exclusivo para administradores."
+                        : "Informe seus dados para acessar sua conta.");
 
-        return valido;
+        campoEmail.setToolTipText(
+                acessoAdministrativo
+                        ? "E-mail administrativo"
+                        : "E-mail do cliente");
+
+        campoSenha.setText("");
+
+        labelStatus.setText(" ");
+
+        revalidate();
+        repaint();
     }
 
-    // Realiza a autenticação sem bloquear a interface.
+    // Recupera os dados e identifica o perfil.
     private void realizarLogin() {
-        limparErros();
 
-        String emailLogin = email.getText().trim();
-        String senhaLogin = new String(
-                senha.getPassword()).trim();
-
-        if (!validarCampos(emailLogin, senhaLogin)) {
+        if (processando) {
             return;
         }
 
-        definirCarregamento(true);
+        String email =
+                campoEmail.getText().trim();
 
-        SwingWorker<Conta, Void> worker =
-                new SwingWorker<Conta, Void>() {
+        char[] senha =
+                campoSenha.getPassword();
 
-                    private Cliente cliente;
+        campoSenha.setText("");
+
+        if (email.isBlank()
+                || senha.length == 0) {
+
+            Arrays.fill(senha, '\0');
+
+            DialogoMensagem.aviso(
+                    this,
+                    "Campos obrigatórios",
+                    "Informe seu e-mail e senha.");
+
+            return;
+        }
+
+        if (radioAdministrador.isSelected()) {
+
+            autenticarAdministrador(email, senha);
+
+        } else {
+
+            autenticarCliente(email, senha);
+        }
+    }
+
+    // Realiza a autenticação administrativa.
+    private void autenticarAdministrador(
+            String email,
+            char[] senha
+    ) {
+        definirProcessamento(true);
+
+        SwingWorker<Administrador, Void> worker =
+                new SwingWorker<Administrador, Void>() {
 
                     @Override
-                    protected Conta doInBackground() {
-                        cliente = clienteController.buscarCliente(
-                                emailLogin, senhaLogin);
+                    protected Administrador doInBackground() {
 
-                        if (cliente == null) {
-                            return null;
+                        try {
+
+                            return administradorController
+                                    .autenticar(email, senha);
+
+                        } finally {
+
+                            Arrays.fill(senha, '\0');
                         }
-
-                        return contaCorrenteController
-                                .buscarContaCliente(cliente);
                     }
 
                     @Override
                     protected void done() {
+
                         try {
-                            Conta conta = get();
 
-                            if (cliente == null) {
-                                mensagemLogin.setText(
-                                        MensagensValidacao.credenciaisInvalidas());
+                            Administrador administrador = get();
+
+                            if (administrador == null) {
+
+                                apresentarCredenciaisInvalidas();
+
                                 return;
                             }
 
-                            if (conta == null) {
-                                mensagemLogin.setText(
-                                        "Nenhuma conta foi localizada.");
-                                return;
-                            }
+                            PanelAdmin.exibir(
+                                    administrador,
+                                    administradorController,
+                                    clienteAdminController,
+                                    PanelLogin.this::reabrirLogin
+                            );
 
-                            abrirConta(cliente, conta);
+                            dispose();
 
-                        } catch (InterruptedException ex) {
+                        } catch (InterruptedException e) {
+
                             Thread.currentThread().interrupt();
 
-                            mensagemLogin.setText(
-                                    "A autenticação foi interrompida.");
+                            administradorController
+                                    .encerrarSessao();
 
-                        } catch (ExecutionException ex) {
-                            Throwable causa = ex.getCause();
+                            apresentarErroLogin(
+                                    new RuntimeException(e));
 
-                            RuntimeException erro =
-                                    causa instanceof RuntimeException
-                                            ? (RuntimeException) causa
-                                            : new RuntimeException(causa);
+                        } catch (ExecutionException e) {
 
-                            DialogoErro.exibir(
-                                    PanelLogin.this,
-                                    "realizar o login",
-                                    erro);
+                            administradorController
+                                    .encerrarSessao();
 
-                        } catch (RuntimeException ex) {
-                            DialogoErro.exibir(
-                                    PanelLogin.this,
-                                    "realizar o login",
-                                    ex);
+                            apresentarErroLogin(
+                                    converterExcecao(e));
+
+                        } catch (RuntimeException e) {
+
+                            administradorController
+                                    .encerrarSessao();
+
+                            apresentarErroLogin(e);
 
                         } finally {
-                            definirCarregamento(false);
+
+                            definirProcessamento(false);
                         }
                     }
                 };
@@ -458,73 +772,260 @@ public class PanelLogin extends JFrame {
         worker.execute();
     }
 
-    // Atualiza a interface durante a autenticação.
-    private void definirCarregamento(boolean carregando) {
-        btnEntrar.setEnabled(!carregando);
-        btnRegistro.setEnabled(!carregando);
+    // Realiza a autenticação do cliente comum.
+    private void autenticarCliente(
+            String email,
+            char[] senha
+    ) {
+        definirProcessamento(true);
 
-        email.setEnabled(!carregando);
-        senha.setEnabled(!carregando);
+        SwingWorker<DadosLoginCliente, Void> worker =
+                new SwingWorker<DadosLoginCliente, Void>() {
 
-        btnEntrar.setText(carregando
-                ? "Entrando..."
-                : "Entrar na minha conta");
+                    @Override
+                    protected DadosLoginCliente doInBackground() {
 
-        setCursor(Cursor.getPredefinedCursor(
-                carregando
-                        ? Cursor.WAIT_CURSOR
-                        : Cursor.DEFAULT_CURSOR
-        ));
+                        try {
+
+                            Cliente cliente =
+                                    clienteController.buscarCliente(
+                                            email,
+                                            new String(senha)
+                                    );
+
+                            if (cliente == null) {
+                                return null;
+                            }
+
+                            Conta conta =
+                                    contaCorrenteController
+                                            .buscarContaCliente(cliente);
+
+                            return new DadosLoginCliente(
+                                    cliente, conta);
+
+                        } finally {
+
+                            Arrays.fill(senha, '\0');
+                        }
+                    }
+
+                    @Override
+                    protected void done() {
+
+                        try {
+
+                            DadosLoginCliente dados = get();
+
+                            if (dados == null) {
+
+                                apresentarCredenciaisInvalidas();
+
+                                return;
+                            }
+
+                            abrirContaCliente(dados);
+
+                        } catch (InterruptedException e) {
+
+                            Thread.currentThread().interrupt();
+
+                            apresentarErroLogin(
+                                    new RuntimeException(e));
+
+                        } catch (ExecutionException e) {
+
+                            apresentarErroLogin(
+                                    converterExcecao(e));
+
+                        } catch (RuntimeException e) {
+
+                            apresentarErroLogin(e);
+
+                        } finally {
+
+                            definirProcessamento(false);
+                        }
+                    }
+                };
+
+        worker.execute();
     }
 
-    // Direciona o cliente para sua respectiva conta.
-    private void abrirConta(Cliente cliente, Conta conta) {
+    // Direciona o cliente para sua modalidade de conta.
+    private void abrirContaCliente(
+            DadosLoginCliente dados
+    ) {
+        if (dados.conta == null) {
 
-        if (conta.getTipoConta() == Conta.TipoConta.CORRENTE) {
+            DialogoMensagem.aviso(
+                    this,
+                    "Conta não encontrada",
+                    "Não foi possível localizar "
+                            + "uma conta para este cliente.");
 
-            PanelConta.exibir(
-                    cliente,
-                    (ContaCorrente) conta,
-                    contaCorrenteController,
-                    transacaoController
-            );
+            return;
+        }
 
-            dispose();
+        switch (dados.conta.getTipoConta()) {
 
-        } else if (conta.getTipoConta()
-                == Conta.TipoConta.POUPANCA) {
+            case CORRENTE ->
 
-            PanelPoupanca.exibir(
-                    cliente,
-                    (ContaPoupanca) conta,
-                    contaPoupancaController
-            );
+                    PanelConta.exibir(
+                            dados.cliente,
+                            (ContaCorrente) dados.conta,
+                            contaCorrenteController,
+                            transacaoController
+                    );
 
-            dispose();
+            case POUPANCA ->
 
-        } else {
-            mensagemLogin.setText("Tipo de conta inválido.");
+                    PanelPoupanca.exibir(
+                            dados.cliente,
+                            (ContaPoupanca) dados.conta,
+                            contaPoupancaController
+                    );
+        }
+
+        dispose();
+    }
+
+    // Agrupa o cliente autenticado e sua conta.
+    private static final class DadosLoginCliente {
+
+        private final Cliente cliente;
+
+        private final Conta conta;
+
+        private DadosLoginCliente(
+                Cliente cliente,
+                Conta conta
+        ) {
+            this.cliente = cliente;
+            this.conta = conta;
         }
     }
 
-    // Abre a tela de cadastro.
+    // Apresenta uma mensagem genérica de autenticação.
+    private void apresentarCredenciaisInvalidas() {
+
+        DialogoMensagem.aviso(
+                this,
+                "Acesso recusado",
+                "E-mail ou senha incorretos.");
+    }
+
+    // Apresenta erros técnicos da autenticação.
+    private void apresentarErroLogin(
+            RuntimeException erro
+    ) {
+        DialogoErro.exibir(
+                this,
+                "realizar o login",
+                erro);
+    }
+
+    // Recupera a exceção original do processamento.
+    private RuntimeException converterExcecao(
+            ExecutionException erro
+    ) {
+        Throwable causa = erro.getCause();
+
+        return causa instanceof RuntimeException
+                ? (RuntimeException) causa
+                : new RuntimeException(causa);
+    }
+
+    // Controla os componentes durante a autenticação.
+    private void definirProcessamento(boolean estado) {
+
+        processando = estado;
+
+        campoEmail.setEnabled(!estado);
+        campoSenha.setEnabled(!estado);
+
+        radioCliente.setEnabled(!estado);
+        radioAdministrador.setEnabled(!estado);
+
+        btnMostrarSenha.setEnabled(!estado);
+
+        btnEntrar.setEnabled(!estado);
+        btnRegistro.setEnabled(!estado);
+        btnCancelar.setEnabled(!estado);
+
+        labelStatus.setText(
+                estado
+                        ? "Autenticando. Aguarde..."
+                        : " ");
+
+        setCursor(Cursor.getPredefinedCursor(
+                estado
+                        ? Cursor.WAIT_CURSOR
+                        : Cursor.DEFAULT_CURSOR));
+
+        if (!estado && isShowing()) {
+
+            campoSenha.requestFocusInWindow();
+        }
+    }
+
+    // Abre o cadastro público de clientes.
     private void abrirRegistro() {
+
+        if (processando
+                || radioAdministrador.isSelected()) {
+
+            return;
+        }
+
+        campoSenha.setText("");
+
         new PanelRegistro(
                 clienteController,
                 contaCorrenteController,
                 contaPoupancaController,
-                transacaoController
+                transacaoController,
+                this::reabrirLogin
         );
 
         dispose();
     }
 
-    /**
-     * Inicia a aplicação bancária.
-     *
-     * @param args argumentos de inicialização
-     */
-    public static void main(String[] args) {
-        Main.BancoApplication.main(args);
+    // Reabre o login mantendo as dependências.
+    private void reabrirLogin() {
+
+        new PanelLogin(
+                clienteController,
+                contaCorrenteController,
+                contaPoupancaController,
+                transacaoController,
+                administradorController,
+                clienteAdminController
+        );
+    }
+
+    // Encerra a aplicação quando não há operação em curso.
+    private void sairSistema() {
+
+        if (processando) {
+            return;
+        }
+
+        boolean confirmado =
+                DialogoMensagem.confirmar(
+                        this,
+                        "Sair do sistema",
+                        "Deseja realmente sair do SystemBank?");
+
+        if (confirmado) {
+
+            campoSenha.setText("");
+
+            administradorController.encerrarSessao();
+
+            dispose();
+
+            System.exit(0);
+        }
     }
 }
