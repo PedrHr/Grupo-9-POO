@@ -36,55 +36,105 @@ public class ContaDAO implements ContaCorrenteRepository {
         }
     }
 
+
+    /**
+     * Insere uma conta e seus detalhes utilizando
+     * uma conexão existente.
+     *
+     * @param conexao conexão JDBC utilizada na transação
+     * @param conta conta que será cadastrada
+     * @throws SQLException caso a inserção falhe
+     */
+    void inserirComConexao(
+            Connection conexao,
+            Conta conta
+    ) throws SQLException {
+
+        Objects.requireNonNull(
+                conta,
+                "A conta não pode ser nula.");
+
+        if (conta.getIdCliente() <= 0) {
+            throw new IllegalArgumentException(
+                    "A conta precisa estar vinculada "
+                            + "a um cliente cadastrado.");
+        }
+
+        ContaDetalheDAO persistencia =
+                localizarPersistencia(conta);
+
+        try (PreparedStatement stmt =
+                     conexao.prepareStatement(
+                             SQL_INSERIR_CONTA,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            stmt.setDouble(1, conta.getSaldoAtual());
+
+            stmt.setString(
+                    2, conta.getTipoConta().name());
+
+            stmt.setInt(3, conta.getIdCliente());
+
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException(
+                        "O INSERT não cadastrou exatamente uma conta.");
+            }
+
+            try (ResultSet chavesGeradas =
+                         stmt.getGeneratedKeys()) {
+
+                if (!chavesGeradas.next()) {
+                    throw new SQLException(
+                            "O banco não retornou "
+                                    + "o número da conta criada.");
+                }
+                conta.setNumeroConta(
+                        chavesGeradas.getInt(1));
+            }
+        }
+        persistencia.inserir(conexao, conta);
+    }
+    
     @Override
     public void inserirConta(Conta conta) {
-        Objects.requireNonNull(conta, "A conta não pode ser nula.");
+
+        Objects.requireNonNull(
+                conta,
+                "A conta não pode ser nula.");
+
         if (conta.getIdCliente() <= 0) {
-            throw new IllegalArgumentException("A conta precisa estar vinculada a um cliente já cadastrado.");
+            throw new IllegalArgumentException(
+                    "A conta precisa estar vinculada "
+                            + "a um cliente já cadastrado.");
         }
-        ContaDetalheDAO persistencia = localizarPersistencia(conta);
-        int numeroContaAnterior = conta.getNumeroConta();
 
-        try (Connection conexao = ConexaoDAO.abrirConexao()) {
-            try {
-                executarEmTransacao(conexao, "Não foi possível cadastrar a conta.", conexaoAtual -> {
-                    try (PreparedStatement stmt = conexaoAtual.prepareStatement(
-                            SQL_INSERIR_CONTA, Statement.RETURN_GENERATED_KEYS)) {
-                        stmt.setDouble(1, conta.getSaldoAtual());
-                        stmt.setString(2, conta.getTipoConta().name());
-                        stmt.setInt(3, conta.getIdCliente());
+        try (Connection conexao =
+                     ConexaoDAO.abrirConexao()) {
 
-                        if (stmt.executeUpdate() != 1) {
-                            throw new SQLException("O INSERT não cadastrou exatamente uma conta.");
-                        }
+            executarEmTransacao(
+                    conexao,
+                    "Não foi possível cadastrar a conta.",
+                    conexaoAtual -> {
 
-                        try (ResultSet chavesGeradas = stmt.getGeneratedKeys()) {
-                            if (!chavesGeradas.next()) {
-                                throw new SQLException("O banco não retornou o número da conta criada.");
-                            }
-                            conta.setNumeroConta(chavesGeradas.getInt(1));
-                        }
+                        inserirComConexao(
+                                conexaoAtual, conta);
+
+                        return null;
                     }
+            );
 
-                    persistencia.inserir(conexaoAtual, conta);
-                    return null;
-                });
-            } catch (RuntimeException e) {
-                if (!(e instanceof RepositoryException erroRepositorio)
-                        || !erroRepositorio.isResultadoIndeterminado()) {
-                    conta.setNumeroConta(numeroContaAnterior);
-                }
-                throw e;
-            }
         } catch (SQLException e) {
+
             throw new RepositoryException(
-                    "O cadastro da conta pode ter sido concluído, mas houve uma falha ao liberar a conexão. "
-                            + "Consulte a conta antes de tentar cadastrá-la novamente.",
+                    "O cadastro da conta pode ter sido concluído, "
+                            + "mas houve uma falha ao liberar a conexão. "
+                            + "Consulte a conta antes de tentar novamente.",
                     e,
                     true
             );
         }
     }
+
 
     @Override
     public void atualizarConta(Conta conta) {
