@@ -486,7 +486,7 @@ public class PanelTransacao extends JDialog {
 
         } catch (NumberFormatException ex) {
             erroDestino.setText(
-                    "Informe uma chave de transação válida.");
+                    MensagensValidacao.chaveInvalida());
 
             txtDestino.requestFocusInWindow();
 
@@ -510,7 +510,7 @@ public class PanelTransacao extends JDialog {
 
         } catch (NumberFormatException ex) {
             erroValor.setText(
-                    "Informe um valor positivo e válido.");
+                    MensagensValidacao.valorInvalido());
 
             if (valido) {
                 txtValor.requestFocusInWindow();
@@ -613,11 +613,10 @@ public class PanelTransacao extends JDialog {
                                 dispose();
 
                             } else {
-                                JOptionPane.showMessageDialog(
+                                DialogoMensagem.aviso(
                                         PanelTransacao.this,
-                                        resultado,
                                         "Transferência não realizada",
-                                        JOptionPane.WARNING_MESSAGE);
+                                        resultado);
                             }
 
                         } catch (InterruptedException ex) {
