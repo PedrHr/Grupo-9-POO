@@ -355,13 +355,15 @@ public class PanelLogin extends JFrame {
         boolean valido = true;
 
         if (emailLogin.isEmpty()) {
-            erroEmail.setText("Preencha o e-mail.");
+            erroEmail.setText(
+                    MensagensValidacao.campoObrigatorio("e-mail"));
             email.requestFocusInWindow();
             valido = false;
         }
 
         if (senhaLogin.isEmpty()) {
-            erroSenha.setText("Preencha a senha.");
+            erroSenha.setText(
+                    MensagensValidacao.campoObrigatorio("senha"));
 
             if (valido) {
                 senha.requestFocusInWindow();
@@ -412,7 +414,7 @@ public class PanelLogin extends JFrame {
 
                             if (cliente == null) {
                                 mensagemLogin.setText(
-                                        "E-mail ou senha incorretos.");
+                                        MensagensValidacao.credenciaisInvalidas());
                                 return;
                             }
 
