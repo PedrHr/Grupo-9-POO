@@ -42,6 +42,13 @@ foreign key (contaOrigem) references contaCorrente(idContaCorrente),
 foreign key (contaDestino) references contaCorrente(idContaCorrente)
 );
 
+create table if not exists Administrador (
+    idAdministrador int primary key auto_increment,
+    nome VARCHAR(100) not null,
+    email VARCHAR(100) unique not null,
+    senhaHash VARCHAR(255) not null
+);
+
 
 ALTER TABLE Transacao
 MODIFY idTransacao INT AUTO_INCREMENT;
