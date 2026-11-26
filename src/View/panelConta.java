@@ -1,7 +1,9 @@
 package View;
 
 import Controller.contaCorrenteController;
+import Controller.transacaoController;
 import Model.Cliente;
+import Model.Conta;
 import Model.contaCorrente;
 import java.awt.*;
 import javax.swing.*;
@@ -10,7 +12,12 @@ public class panelConta {
 
     static JFrame interfaceConta;
 
-    public static void exibir(Cliente cliente, contaCorrente ContaCorrente) {
+    public static void exibir(
+            Cliente cliente,
+            contaCorrente ContaCorrente,
+            contaCorrenteController contaController,
+            transacaoController transacaoController
+    ) {
         if (interfaceConta == null) {
             interfaceConta = new JFrame("Conta Corrente");
 
@@ -156,56 +163,54 @@ public class panelConta {
             //AÇÔES DE BOTÕES
             // AÇÃO DO BOTÃO REALIZAR TRANSAÇÃO (Abre a tela mantendo a atual aberta)
             botaoRealizarTransacao.addActionListener(e -> {
-                new panelTransacao(interfaceConta, ContaCorrente).setVisible(true);
+                new panelTransacao(interfaceConta, ContaCorrente, transacaoController).setVisible(true);
 
 
             });
 
             botaoEnviarDeposito.addActionListener(e -> {
-                double Deposito = Double.parseDouble(campoDepositar.getText());
-                ContaCorrente.depositarValor(Deposito);
-
-                contaCorrenteController controlCorrente = new contaCorrenteController();
-                String mensagemSucess = controlCorrente.inserirDeposito(ContaCorrente);
-
-                JOptionPane.showMessageDialog(null, mensagemSucess);
+                double deposito = Double.parseDouble(campoDepositar.getText());
+                String mensagem = contaController.depositar(ContaCorrente, deposito);
+                JOptionPane.showMessageDialog(null, mensagem);
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                exibir(cliente, ContaCorrente);
+                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                if (contaAtualizada instanceof contaCorrente correnteAtualizada) {
+                    exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                }
             });
 
             btnSacar.addActionListener(e -> {
-                double Saque = Double.parseDouble(campoSacar.getText());
-                String msgSaque = ContaCorrente.sacarValor(Saque);
-                contaCorrenteController controllCorrente = new contaCorrenteController();
-                String mensagemSaque = controllCorrente.sacarValor(ContaCorrente);
-
-                JOptionPane.showMessageDialog(null, msgSaque);
+                double saque = Double.parseDouble(campoSacar.getText());
+                String mensagem = contaController.sacar(ContaCorrente, saque);
+                JOptionPane.showMessageDialog(null, mensagem);
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                exibir(cliente, ContaCorrente);
+                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                if (contaAtualizada instanceof contaCorrente correnteAtualizada) {
+                    exibir(cliente, correnteAtualizada, contaController, transacaoController);
+                }
             });
 
             botaoGerarChave.addActionListener(e -> {
 
                 long chave = ContaCorrente.gerarChaveTransacao();
-                contaCorrenteController controllerCorrente = new contaCorrenteController();
-                String msgChave = controllerCorrente.adicionarChaveTransacao(ContaCorrente);
+                String msgChave = contaController.adicionarChaveTransacao(ContaCorrente);
 
                 JOptionPane.showMessageDialog(null, msgChave);
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                exibir(cliente, ContaCorrente);
+                exibir(cliente, ContaCorrente, contaController, transacaoController);
             });
 
             botaoVerExtrato.addActionListener(e -> {
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                panelExtrato.exibir(ContaCorrente, cliente);
+                panelExtrato.exibir(ContaCorrente, cliente, transacaoController);
             });
 
 

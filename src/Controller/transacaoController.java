@@ -1,33 +1,26 @@
 package Controller;
 
 import Model.Transacao;
-import ModelDAO.extratoDAO;
-import ModelDAO.transacaoDAO;
 import Repository.ExtratoRepository;
-import Repository.TransferenciaRepository;
 import Service.TransferenciaService;
 
 import java.util.List;
 import java.util.Objects;
 
-/** Encaminha as solicitações de transferência e extrato aos contratos específicos. */
+/** Recebe solicitações da apresentação e as encaminha aos casos de uso e portas. */
 public class transacaoController {
 
     private final TransferenciaService transferenciaService;
     private final ExtratoRepository extratoRepository;
 
-    /** Monta as implementações padrão utilizadas pela aplicação. */
-    public transacaoController() {
-        this(new transacaoDAO(), new extratoDAO());
-    }
-
-    /** Recebe separadamente as dependências de transferência e de extrato. */
     public transacaoController(
-            TransferenciaRepository transferenciaRepository,
+            TransferenciaService transferenciaService,
             ExtratoRepository extratoRepository
     ) {
-        this.transferenciaService = new TransferenciaService(transferenciaRepository);
-        this.extratoRepository = Objects.requireNonNull(extratoRepository, "O repositório de extrato é obrigatório.");
+        this.transferenciaService = Objects.requireNonNull(transferenciaService,
+                "O caso de uso de transferência é obrigatório.");
+        this.extratoRepository = Objects.requireNonNull(extratoRepository,
+                "O repositório de extrato é obrigatório.");
     }
 
     public String adicionarTransacao(Transacao transacao) {

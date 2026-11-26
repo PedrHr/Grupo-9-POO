@@ -1,6 +1,5 @@
 package View;
 
-import Controller.contaCorrenteController;
 import Controller.contaPoupancaController;
 import Model.Cliente;
 import Model.Conta;
@@ -13,7 +12,7 @@ public class panelPoupanca {
 
     static JFrame interfaceConta;
 
-    public static void exibir(Cliente cliente, contaPoupanca contaP) {
+    public static void exibir(Cliente cliente, contaPoupanca contaP, contaPoupancaController contaController) {
         if (interfaceConta == null) {
             interfaceConta = new JFrame("Conta Poupança");
 
@@ -110,31 +109,29 @@ public class panelPoupanca {
 
 
             botaoEnviarDeposito.addActionListener(e -> {
-                double Deposito = Double.parseDouble(campoDepositar.getText());
-                contaP.depositarValor(Deposito);
-
-                contaPoupancaController controllPoupanca = new contaPoupancaController();
-                String mensagemSucess = controllPoupanca.inserirDeposito(contaP);
-
-                JOptionPane.showMessageDialog(null, mensagemSucess);
+                double deposito = Double.parseDouble(campoDepositar.getText());
+                String mensagem = contaController.depositar(contaP, deposito);
+                JOptionPane.showMessageDialog(null, mensagem);
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                exibir(cliente, contaP);
+                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                if (contaAtualizada instanceof contaPoupanca poupancaAtualizada) {
+                    exibir(cliente, poupancaAtualizada, contaController);
+                }
             });
 
             btnSacar.addActionListener(e -> {
-                double Saque = Double.parseDouble(campoSacar.getText());
-                String msgSaque = contaP.sacarValor(Saque);
-
-                contaPoupancaController controllP = new contaPoupancaController();
-                String mensagemSaque = controllP.sacarValor(contaP);
-
-                JOptionPane.showMessageDialog(null, msgSaque);
+                double saque = Double.parseDouble(campoSacar.getText());
+                String mensagem = contaController.sacar(contaP, saque);
+                JOptionPane.showMessageDialog(null, mensagem);
 
                 interfaceConta.dispose();
                 interfaceConta = null;
-                exibir(cliente, contaP);
+                Conta contaAtualizada = contaController.buscarContaCliente(cliente);
+                if (contaAtualizada instanceof contaPoupanca poupancaAtualizada) {
+                    exibir(cliente, poupancaAtualizada, contaController);
+                }
             });
 
 

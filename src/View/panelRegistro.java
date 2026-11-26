@@ -3,6 +3,7 @@ package View;
 import Controller.clienteController;
 import Controller.contaCorrenteController;
 import Controller.contaPoupancaController;
+import Controller.transacaoController;
 import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
@@ -13,7 +14,12 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-public class   panelRegistro extends JFrame {
+public class panelRegistro extends JFrame {
+
+    private final clienteController clienteController;
+    private final contaCorrenteController contaCorrenteController;
+    private final contaPoupancaController contaPoupancaController;
+    private final transacaoController transacaoController;
 
     private JTextField nome;
     private JTextField cpf;
@@ -33,7 +39,16 @@ public class   panelRegistro extends JFrame {
     private JRadioButton radioPoupanca;
     private ButtonGroup grupoConta;
 
-    public panelRegistro() {
+    public panelRegistro(
+            clienteController clienteController,
+            contaCorrenteController contaCorrenteController,
+            contaPoupancaController contaPoupancaController,
+            transacaoController transacaoController
+    ) {
+        this.clienteController = clienteController;
+        this.contaCorrenteController = contaCorrenteController;
+        this.contaPoupancaController = contaPoupancaController;
+        this.transacaoController = transacaoController;
 
         setTitle("Registro");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -145,7 +160,12 @@ public class   panelRegistro extends JFrame {
                 dispose();
 
                 SwingUtilities.invokeLater(() -> {
-                    panelLogin login = new panelLogin();
+                    panelLogin login = new panelLogin(
+                            clienteController,
+                            contaCorrenteController,
+                            contaPoupancaController,
+                            transacaoController
+                    );
                     login.toFront();
                     login.requestFocus();
                 });
@@ -223,20 +243,16 @@ public class   panelRegistro extends JFrame {
 
                 //REGISTRA O CLIENTE
                 Cliente cliente = new Cliente(nomeCliente, cpfCliente, enderecoCliente, emailCliente, senhaCliente);
-                clienteController controlCliente = new clienteController();
-                controlCliente.inserirCliente(cliente);
+                clienteController.inserirCliente(cliente);
 
                 // CRIAÇÃO DAS CONTAS
                 if (radioCorrente.isSelected()) {
                     contaCorrente corrente = new contaCorrente(cliente);
-                    contaCorrenteController controlCorrente = new contaCorrenteController();
-                    controlCorrente.inserirConta(corrente);
+                    contaCorrenteController.inserirConta(corrente);
                     JOptionPane.showMessageDialog(null, "Conta corrente registrada com sucesso");
                 } else {
-                    contaPoupancaController contaPoupanca = new contaPoupancaController();
                     contaPoupanca poupanca = new contaPoupanca(cliente);
-                    contaPoupancaController inserirPoupanca = new contaPoupancaController();
-                    inserirPoupanca.inserirConta(poupanca);
+                    contaPoupancaController.inserirConta(poupanca);
                     JOptionPane.showMessageDialog(null, "Conta registrada com sucesso");
                 }
 
@@ -244,7 +260,12 @@ public class   panelRegistro extends JFrame {
 
                 dispose();
                 SwingUtilities.invokeLater(() -> {
-                    panelLogin login = new panelLogin();
+                    panelLogin login = new panelLogin(
+                            clienteController,
+                            contaCorrenteController,
+                            contaPoupancaController,
+                            transacaoController
+                    );
                     login.toFront();
                     login.requestFocus();
                 });
@@ -297,7 +318,6 @@ public class   panelRegistro extends JFrame {
     }
 
     public static void main(String[] args) {
-
-        new panelRegistro();
+        Main.BancoApplication.main(args);
     }
 }

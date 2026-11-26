@@ -1,30 +1,31 @@
 package ModelDAO;
 
-import javax.swing.*;
-import java.sql.DriverManager;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 
-public class conexaoDAO {
-    private static final String url = "jdbc:mysql://localhost:3306/systemBank";
-    private static final String user = "root";
-    private static final String password = "";
-    private static Connection conn;
+/** Centraliza a obtenção da conexão JDBC, sem acoplar a persistência à interface gráfica. */
+public final class conexaoDAO {
 
-    public static Connection getConexao() {
+    private static final String URL = "jdbc:mysql://localhost:3306/systemBank";
+    private static final String USUARIO = "root";
+    private static final String SENHA = "";
+
+    private static Connection conexao;
+
+    private conexaoDAO() {
+    }
+
+    public static synchronized Connection getConexao() {
         try {
-            if (conn == null) {
-                conn = DriverManager.getConnection(url, user, password);
-                JOptionPane.showMessageDialog(null, "Base de dados encontrada com sucesso");
-                return conn;
-            } else {
-                return conn;
+            if (conexao == null || conexao.isClosed()) {
+                conexao = DriverManager.getConnection(URL, USUARIO, SENHA);
             }
-        } catch (SQLException excecao) {
-            excecao.printStackTrace();
-            JOptionPane.showMessageDialog(null, "Nao foi possivel estabelcer conexao com o Banco de Dados");
+            return conexao;
+        } catch (SQLException e) {
+            System.err.println("Não foi possível estabelecer conexão com o banco de dados.");
+            e.printStackTrace();
             return null;
         }
-
     }
 }

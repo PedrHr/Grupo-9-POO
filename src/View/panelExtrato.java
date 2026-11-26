@@ -16,7 +16,7 @@ public class panelExtrato {
 
     static JFrame interfaceExtrato;
 
-    public static void exibir(contaCorrente conta, Cliente cliente) {
+    public static void exibir(contaCorrente conta, Cliente cliente, transacaoController controller) {
 
         if (interfaceExtrato != null) {
             interfaceExtrato.dispose();
@@ -90,8 +90,6 @@ public class panelExtrato {
         painel.add(scrollPane);
 
         // Bucar tramsações
-        transacaoController controller = new transacaoController();
-
         List<Transacao> transacoes = controller.buscarExtrato(conta.getNumeroConta());
 
         DateTimeFormatter formatter =

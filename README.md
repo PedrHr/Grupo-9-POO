@@ -31,11 +31,60 @@ Antes de executar o sistema:
 2. Crie/configure o banco de dados utilizado pelo projeto.
 3. Verifique as configurações de conexão presentes em `conexaoDAO`.
 4. Confirme usuário, senha, porta e URL do banco.
-5. Execute a classe principal do projeto.
+5. Execute `Main.BancoApplication`, que monta as dependências e inicia a tela de login.
 
 ---
 
-## 3. Classes Principais
+
+## 3. Arquitetura e direção das dependências
+
+O projeto está organizado em camadas com responsabilidades distintas:
+
+| Camada | Pacote | Responsabilidade |
+|---|---|---|
+| Entidades (núcleo) | `Model` | Representa cliente, contas e transações; contém regras próprias do domínio. Não depende de Swing, JDBC, controllers ou DAOs. |
+| Portas de saída | `Repository` | Define os contratos que os casos de uso e controllers precisam para consultar ou persistir dados. |
+| Casos de uso | `Service` | Coordena as operações da aplicação: transferência (`TransferenciaService`) e depósito/saque (`MovimentacaoContaService`). |
+| Adaptadores de entrada | `Controller` | Recebe solicitações da interface e as encaminha aos casos de uso e contratos. |
+| Adaptadores de saída | `ModelDAO` | Implementa os contratos de repositório usando JDBC e MySQL. |
+| Apresentação | `View` | Contém as telas Swing. Recebe controllers por construtor/parâmetro e não instancia DAOs nem controllers. |
+| Composição | `Main` | Monta as implementações concretas, injeta as dependências e inicia a interface. |
+
+A direção das dependências segue o núcleo: `Model` não conhece as camadas externas; `Service` conhece os contratos de `Repository`, não as classes DAO; `ModelDAO` implementa esses contratos; e `View` conversa com os controllers sem conhecer detalhes de JDBC.
+
+```text
+                     Main.BancoApplication
+                     (monta as dependências)
+                               |
+             +-----------------+-----------------+
+             |                 |                 |
+             v                 v                 v
+          View (Swing)    Controller         ModelDAO (JDBC)
+             |                 |                 |
+             +---------------> Controller        |
+                               |                 |
+                               v                 |
+                            Service              |
+                          (casos de uso)         |
+                               |                 |
+                               v                 v
+                          Repository <---- implementa
+                         (portas/contratos)
+                               |
+                               v
+                             Model
+                           (entidades)
+```
+
+As dependências seguem para dentro: a apresentação conversa com os controllers; controllers e casos de uso dependem dos contratos; os DAOs implementam esses contratos; e as entidades não conhecem as camadas externas. `Main.BancoApplication` é a única classe que conhece simultaneamente as implementações JDBC e os controllers para montar a aplicação.
+
+`TransferenciaRepository` não expõe `SQLException`: falhas técnicas são encapsuladas em `RepositoryException` pela implementação JDBC. Assim, o caso de uso não precisa importar nem conhecer classes da API JDBC.
+
+A classe `conexaoDAO` também não exibe `JOptionPane`. A infraestrutura de banco de dados não deve depender da interface gráfica; a apresentação é responsável por comunicar mensagens ao usuário.
+
+A camada `View` não decide como depósitos, saques ou transferências alteram o saldo. Ela coleta os valores e chama os controllers; os controllers encaminham a solicitação aos casos de uso, que executam as regras das entidades e solicitam a persistência.
+
+## 4. Classes Principais
 
 ### Cliente
 Representa um cliente do sistema bancário e armazena informações como nome,
@@ -58,7 +107,7 @@ Representa uma transação realizada no sistema, armazenando informações
 sobre valor, conta de origem, conta de destino e data/hora.
 
 ### Classes DAO
-As classes DAO são responsáveis pela comunicação entre o sistema e o
+As classes DAO são adaptadores de saída responsáveis pela comunicação entre o sistema e o
 banco de dados, realizando operações de consulta, inserção e atualização.
 `transacaoDAO` persiste as transferências e `extratoDAO` consulta o histórico,
 separando os dois contratos de acesso a dados.
@@ -72,10 +121,11 @@ podem receber abstrações por construtor, sem depender diretamente das classes
 JDBC nas operações que executam.
 
 ### Services
-A classe `TransferenciaService` coordena o caso de uso de transferência e
-valida suas regras de negócio. Ela depende de `TransferenciaRepository`, e não
-da implementação concreta `transacaoDAO`. As operações de extrato são
-encaminhadas separadamente por `ExtratoRepository`.
+`TransferenciaService` coordena o caso de uso de transferência; `MovimentacaoContaService`
+coordena depósitos e saques. Ambos recebem os repositórios por construtor e podem ser
+executados sem criar ou abrir uma tela Swing. Os controllers recebem esses casos de uso
+já montados pelo ponto de composição. A consulta de extrato utiliza separadamente
+`ExtratoRepository`.
 
 ### Persistência dos tipos de conta
 A interface `ContaDetalheDAO` define as operações específicas de persistência
@@ -87,17 +137,16 @@ Para adicionar outra modalidade, deve-se criar uma implementação de
 `instanceof` em `contaDAO`.
 
 ### Controllers
-Realizam a intermediação das operações entre a interface do sistema,
-os serviços e a camada de persistência.
+Realizam a intermediação entre as telas e os contratos/casos de uso. Recebem as dependências por construtor e não importam nem instanciam classes DAO.
 
 ### Views
-Contêm as interfaces gráficas desenvolvidas com Java Swing. A tela
+Contêm as interfaces gráficas desenvolvidas com Java Swing. Recebem os controllers necessários por parâmetro, sem instanciá-los internamente. A tela
 `panelTransacao` coleta os dados, solicita a transferência ao controller e
 apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ---
 
-## 4. Regras de Negócio
+## 5. Regras de Negócio
 
 - Cada conta bancária está associada a um cliente.
 - O sistema possui diferentes tipos de conta.
@@ -111,7 +160,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ---
 
-## 5. Checklist de Programação Orientada a Objetos
+## 6. Checklist de Programação Orientada a Objetos
 
 | Conceito | Onde foi utilizado                                                                             |
 |---|------------------------------------------------------------------------------------------------|
@@ -122,7 +171,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 | `this` | Utilizado nos construtores e métodos para referenciar atributos do objeto atual                |
 | Modificadores | Uso de `private` para atributos e `public` para operações disponibilizadas pelas classes       |
 | Encapsulamento | Atributos privados, como `saldoAtual`, com alterações realizadas através de métodos controlados |
-| Pacotes | Organização do projeto nos pacotes `Model`, `ModelDAO`, `Controller` e `View`                  |
+| Pacotes | Organização do projeto em `Model`, `Repository`, `Service`, `Controller`, `ModelDAO`, `View` e `Main` |
 | Herança | `contaCorrente` e `contaPoupanca` herdam de `Conta` utilizando `extends`                       |
 | Polimorfismo | Uso de `Conta` como tipo geral para manipular objetos de `contaCorrente` e `contaPoupanca`     |
 | `super` | Utilizado nos construtores das subclasses para chamar o construtor de `Conta`                  |
@@ -133,7 +182,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 | Swing | Interfaces gráficas desenvolvidas com componentes como `JFrame`, `JDialog`, `JButton`, `JTextField` e `JOptionPane` |
 | Data e Hora | Uso de `LocalDateTime` para registrar a data e hora das transações                             |
 
-## 6. Exemplos de SRP e OCP
+## 7. Exemplos de SRP e OCP
 
 - **SRP:** `TransferenciaService` coordena as regras do caso de uso de transferência;
   `transacaoDAO` executa as consultas e gravações. `panelTransacao` fica responsável
@@ -143,7 +192,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
   `ContaPoupancaDetalheDAO` podem ser estendidas com uma nova estratégia registrada
   em `ContaDAOFactory`, sem alterar a lógica central de `contaDAO`.
 
-## 7. Exemplos de LSP, ISP e DIP
+## 8. Exemplos de LSP, ISP e DIP
 
 - **LSP:** `contaCorrente` e `contaPoupanca` preservam o contrato de depósito de `Conta`:
   valores inválidos não são informados como sucesso e valores válidos retornam a mensagem de sucesso.
@@ -152,6 +201,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 - **ISP:** `TransferenciaRepository` e `ExtratoRepository` separam as operações de
   transferência das consultas de extrato. Os clientes dependem somente do contrato
   correspondente à sua necessidade.
-- **DIP:** `TransferenciaService` recebe `TransferenciaRepository` por construtor;
-  controllers recebem interfaces de repositório. As implementações JDBC são montadas
-  nos construtores padrão da aplicação, que funcionam como ponto de composição.
+- **DIP:** `TransferenciaService` recebe `TransferenciaRepository` e
+  `MovimentacaoContaService` recebe `ContaRepository` por construtor. Controllers
+  recebem casos de uso e contratos por construtor. As implementações JDBC são montadas
+  exclusivamente em `Main.BancoApplication`, que funciona como ponto de composição.

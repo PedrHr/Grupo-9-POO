@@ -3,11 +3,11 @@ package Model;
 import java.util.Objects;
 
 public abstract class Conta {
-    protected static final String MENSAGEM_DEPOSITO_SUCESSO = "Valor depositado com sucesso";
-    protected static final String MENSAGEM_DEPOSITO_INVALIDO = "O valor do depósito deve ser maior que zero.";
-    protected static final String MENSAGEM_SAQUE_SUCESSO = "Saque realizado com sucesso.";
-    protected static final String MENSAGEM_SAQUE_INVALIDO = "O valor do saque deve ser maior que zero.";
-    protected static final String MENSAGEM_SALDO_INSUFICIENTE = "Saldo insuficiente para realizar o saque.";
+    public static final String MENSAGEM_DEPOSITO_SUCESSO = "Valor depositado com sucesso";
+    public static final String MENSAGEM_DEPOSITO_INVALIDO = "O valor do depósito deve ser maior que zero.";
+    public static final String MENSAGEM_SAQUE_SUCESSO = "Saque realizado com sucesso.";
+    public static final String MENSAGEM_SAQUE_INVALIDO = "O valor do saque deve ser maior que zero.";
+    public static final String MENSAGEM_SALDO_INSUFICIENTE = "Saldo insuficiente para realizar o saque.";
 
     private int numeroConta;
     private double saldoAtual = 0;

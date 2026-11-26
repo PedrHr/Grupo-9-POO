@@ -16,10 +16,13 @@ public class panelTransacao extends JDialog {
     private JTextField txtValor;
     private JTextField txtOrigem;
     private JTextField txtDestino;
+    private final transacaoController transacaoController;
 
     // Construtor recebendo a janela pai (owner)
-    public panelTransacao(Frame owner, contaCorrente contaC) {
-        super(owner, "Realizar Transação", true); // Modo MODAL ativado
+    public panelTransacao(Frame owner, contaCorrente contaC, transacaoController transacaoController) {
+        super(owner, "Realizar Transação", true);
+        this.transacaoController = java.util.Objects.requireNonNull(
+                transacaoController, "O controller de transações é obrigatório."); // Modo MODAL ativado
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
         // Painel Principal
@@ -94,8 +97,7 @@ public class panelTransacao extends JDialog {
                             dataTransacao
                     );
 
-                    transacaoController controller = new transacaoController();
-                    String resultado = controller.adicionarTransacao(transacao);
+                    String resultado = transacaoController.adicionarTransacao(transacao);
                     boolean transferenciaConcluida = "Transação realizada com sucesso.".equals(resultado);
 
                     if (transferenciaConcluida) {
@@ -147,8 +149,8 @@ public class panelTransacao extends JDialog {
     }
 
     // Método estático para ser chamado na panelConta
-    public static void exibir(JFrame owner, contaCorrente contaC) {
-        panelTransacao dialog = new panelTransacao(owner, contaC);
+    public static void exibir(JFrame owner, contaCorrente contaC, transacaoController transacaoController) {
+        panelTransacao dialog = new panelTransacao(owner, contaC, transacaoController);
         dialog.setVisible(true);
     }
 

@@ -2,6 +2,8 @@ package View;
 
 import Controller.clienteController;
 import Controller.contaCorrenteController;
+import Controller.contaPoupancaController;
+import Controller.transacaoController;
 import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
@@ -14,6 +16,11 @@ import javax.swing.*;
 
 public class panelLogin extends JFrame {
 
+    private final clienteController clienteController;
+    private final contaCorrenteController contaCorrenteController;
+    private final contaPoupancaController contaPoupancaController;
+    private final transacaoController transacaoController;
+
     private JTextField email;
     private JPasswordField senha;
 
@@ -21,7 +28,16 @@ public class panelLogin extends JFrame {
     private JLabel erroEmail;
     private JLabel erroSenha;
 
-    public panelLogin() {
+    public panelLogin(
+            clienteController clienteController,
+            contaCorrenteController contaCorrenteController,
+            contaPoupancaController contaPoupancaController,
+            transacaoController transacaoController
+    ) {
+        this.clienteController = clienteController;
+        this.contaCorrenteController = contaCorrenteController;
+        this.contaPoupancaController = contaPoupancaController;
+        this.transacaoController = transacaoController;
 
         setTitle("Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -86,7 +102,12 @@ public class panelLogin extends JFrame {
             public void mouseClicked(MouseEvent e) {
                 dispose();
                 //abre tela de registro
-                new panelRegistro();
+                new panelRegistro(
+                        clienteController,
+                        contaCorrenteController,
+                        contaPoupancaController,
+                        transacaoController
+                );
             }
         });
 
@@ -135,27 +156,25 @@ public class panelLogin extends JFrame {
                 }
             } else {
                 //validacao no banco
-                clienteController controllCliente = new clienteController();
-                Cliente cliente = controllCliente.buscarCliente(emailLogin, senhaLogin);
+                Cliente cliente = clienteController.buscarCliente(emailLogin, senhaLogin);
 
                 if (cliente == null) {
                     JOptionPane.showMessageDialog(null, "Senha ou email incorretos");
                 } else {
-                    contaCorrenteController controllConta = new contaCorrenteController();
-                    Conta conta = controllConta.buscarContaCliente(cliente);
+                    Conta conta = contaCorrenteController.buscarContaCliente(cliente);
 
                     if (conta == null) {
                         JOptionPane.showMessageDialog(null, "Não foi possível localizar uma conta para este cliente.");
                     } else if (conta.getTipoConta() == Conta.TipoConta.CORRENTE) {
                         dispose();
                         contaCorrente contaC = (contaCorrente) conta;
-                        panelConta.exibir(cliente, contaC);
+                        panelConta.exibir(cliente, contaC, contaCorrenteController, transacaoController);
                         JOptionPane.showMessageDialog(null, "Seja bem vindo a sua conta");
                     } else if (cliente != null && conta.getTipoConta() == Conta.TipoConta.POUPANCA) {
                         contaPoupanca contaP = (contaPoupanca) conta;
                         setVisible(false);
 
-                        panelPoupanca.exibir(cliente, contaP);
+                        panelPoupanca.exibir(cliente, contaP, contaPoupancaController);
                         JOptionPane.showMessageDialog(null, "Seja bem vindo a sua conta");
                     }
                 }
@@ -205,6 +224,6 @@ public class panelLogin extends JFrame {
     }
 
     public static void main(String[] args) {
-        new panelLogin();
+        Main.BancoApplication.main(args);
     }
 }

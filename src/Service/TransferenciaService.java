@@ -1,11 +1,11 @@
 package Service;
 
 import Model.Transacao;
+import Repository.RepositoryException;
 import Repository.TransferenciaRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -99,11 +99,11 @@ public class TransferenciaService {
 
             transacao.setContaDestino(numeroContaDestino);
             return "Transação realizada com sucesso.";
-        } catch (SQLException e) {
+        } catch (RepositoryException e) {
             if (transacaoIniciada && !transacaoFinalizada) {
                 try {
                     transferenciaRepository.cancelarTransacao();
-                } catch (SQLException erroRollback) {
+                } catch (RepositoryException erroRollback) {
                     e.addSuppressed(erroRollback);
                 }
             }
@@ -113,7 +113,7 @@ public class TransferenciaService {
             if (transacaoIniciada) {
                 try {
                     transferenciaRepository.restaurarAutoCommit();
-                } catch (SQLException e) {
+                } catch (RepositoryException e) {
                     e.printStackTrace();
                 }
             }

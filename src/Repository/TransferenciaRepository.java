@@ -3,32 +3,29 @@ package Repository;
 import Model.Transacao;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.Map;
 import java.util.OptionalInt;
 
-/** Define somente as operações de persistência necessárias ao caso de uso de transferência. */
+/** Define as operações necessárias para persistir uma transferência bancária. */
 public interface TransferenciaRepository {
 
-    void iniciarTransacao() throws SQLException;
+    void iniciarTransacao();
 
-    OptionalInt buscarContaCorrentePorNumero(int numeroConta) throws SQLException;
+    OptionalInt buscarContaCorrentePorNumero(int numeroConta);
 
-    OptionalInt buscarContaCorrentePorChave(long chaveTransacao) throws SQLException;
+    OptionalInt buscarContaCorrentePorChave(long chaveTransacao);
 
-    Map<Integer, BigDecimal> bloquearSaldos(int numeroContaOrigem, int numeroContaDestino)
-            throws SQLException;
+    Map<Integer, BigDecimal> bloquearSaldos(int numeroContaOrigem, int numeroContaDestino);
 
-    boolean debitarSaldo(int numeroConta, BigDecimal valor) throws SQLException;
+    boolean debitarSaldo(int numeroConta, BigDecimal valor);
 
-    boolean creditarSaldo(int numeroConta, BigDecimal valor) throws SQLException;
+    boolean creditarSaldo(int numeroConta, BigDecimal valor);
 
-    void salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino)
-            throws SQLException;
+    void salvarTransacao(Transacao transacao, BigDecimal valor, int numeroContaDestino);
 
-    void confirmarTransacao() throws SQLException;
+    void confirmarTransacao();
 
-    void cancelarTransacao() throws SQLException;
+    void cancelarTransacao();
 
-    void restaurarAutoCommit() throws SQLException;
+    void restaurarAutoCommit();
 }

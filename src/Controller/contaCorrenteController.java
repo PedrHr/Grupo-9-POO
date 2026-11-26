@@ -3,32 +3,32 @@ package Controller;
 import Model.Cliente;
 import Model.Conta;
 import Model.contaCorrente;
-import ModelDAO.ContaDAOFactory;
 import Repository.ContaCorrenteRepository;
+import Service.MovimentacaoContaService;
 
-/** Encaminha as operações da conta corrente para o repositório recebido. */
+import java.util.Objects;
+
+/** Encaminha as solicitações de conta corrente para o contrato recebido. */
 public class contaCorrenteController {
 
     private final ContaCorrenteRepository contaRepository;
+    private final MovimentacaoContaService movimentacaoContaService;
 
-    public contaCorrenteController() {
-        this(ContaDAOFactory.criar());
-    }
-
-    public contaCorrenteController(ContaCorrenteRepository contaRepository) {
-        this.contaRepository = contaRepository;
+    public contaCorrenteController(ContaCorrenteRepository contaRepository, MovimentacaoContaService movimentacaoContaService) {
+        this.contaRepository = Objects.requireNonNull(contaRepository, "O repositório de contas correntes é obrigatório.");
+        this.movimentacaoContaService = Objects.requireNonNull(movimentacaoContaService, "O serviço de movimentação é obrigatório.");
     }
 
     public void inserirConta(contaCorrente contaCorrente) {
         contaRepository.inserirConta(contaCorrente);
     }
 
-    public String inserirDeposito(contaCorrente contaCorrente) {
-        return contaRepository.inserirDeposito(contaCorrente);
+    public String depositar(contaCorrente contaCorrente, double valor) {
+        return movimentacaoContaService.depositar(contaCorrente, valor);
     }
 
-    public String sacarValor(contaCorrente contaCorrente) {
-        return contaRepository.sacarValor(contaCorrente);
+    public String sacar(contaCorrente contaCorrente, double valor) {
+        return movimentacaoContaService.sacar(contaCorrente, valor);
     }
 
     public String adicionarChaveTransacao(contaCorrente contaCorrente) {
@@ -41,9 +41,5 @@ public class contaCorrenteController {
 
     public Conta buscarContaCliente(Cliente cliente) {
         return contaRepository.buscarConta(cliente);
-    }
-
-    public double getSaldoInicial() {
-        return 0;
     }
 }
