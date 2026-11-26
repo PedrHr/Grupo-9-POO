@@ -609,11 +609,10 @@ public class PanelConta extends JFrame {
                             contaCorrente, valor));
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(
+            DialogoMensagem.aviso(
                     this,
-                    "Informe um valor positivo com até duas casas decimais.",
                     "Valor inválido",
-                    JOptionPane.WARNING_MESSAGE);
+                    MensagensValidacao.valorInvalido());
         }
     }
 
@@ -623,13 +622,13 @@ public class PanelConta extends JFrame {
             return;
         }
 
-        int resposta = JOptionPane.showConfirmDialog(
+        boolean confirmar = DialogoMensagem.confirmar(
                 this,
-                "Deseja gerar uma nova chave de transação?",
                 "Gerar chave",
-                JOptionPane.YES_NO_OPTION);
+                "Deseja gerar uma nova chave de transação?"
+        );
 
-        if (resposta == JOptionPane.YES_OPTION) {
+        if (confirmar) {
             executarOperacao(
                     "gerar a chave de transação",
                     () -> contaController
@@ -732,8 +731,9 @@ public class PanelConta extends JFrame {
                             }
 
                             if (mensagem != null) {
-                                JOptionPane.showMessageDialog(
+                                DialogoMensagem.informacao(
                                         PanelConta.this,
+                                        "Resultado da operação",
                                         mensagem);
                             }
 
@@ -784,11 +784,10 @@ public class PanelConta extends JFrame {
         }
 
         if (!dadosAtualizados) {
-            JOptionPane.showMessageDialog(
+            DialogoMensagem.aviso(
                     this,
-                    "Atualize os dados antes de realizar uma operação.",
                     "Dados desatualizados",
-                    JOptionPane.WARNING_MESSAGE);
+                    MensagensValidacao.dadosDesatualizados());
 
             return false;
         }
@@ -842,13 +841,13 @@ public class PanelConta extends JFrame {
             return;
         }
 
-        int resposta = JOptionPane.showConfirmDialog(
+        boolean confirmar = DialogoMensagem.confirmar(
                 this,
-                "Deseja realmente sair do sistema?",
                 "Sair do SystemBank",
-                JOptionPane.YES_NO_OPTION);
+                "Deseja realmente sair do sistema?"
+        );
 
-        if (resposta == JOptionPane.YES_OPTION) {
+        if (confirmar) {
             System.exit(0);
         }
     }

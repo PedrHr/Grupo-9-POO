@@ -590,11 +590,10 @@ public class PanelPoupanca extends JFrame {
                             contaPoupanca, valor));
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(
+            DialogoMensagem.aviso(
                     this,
-                    "Informe um valor positivo com até duas casas decimais.",
                     "Valor inválido",
-                    JOptionPane.WARNING_MESSAGE);
+                    MensagensValidacao.valorInvalido());
         }
     }
 
@@ -664,8 +663,9 @@ public class PanelPoupanca extends JFrame {
                             }
 
                             if (mensagem != null) {
-                                JOptionPane.showMessageDialog(
+                                DialogoMensagem.informacao(
                                         PanelPoupanca.this,
+                                        "Resultado da operação",
                                         mensagem);
                             }
 
@@ -717,11 +717,10 @@ public class PanelPoupanca extends JFrame {
         }
 
         if (!dadosAtualizados) {
-            JOptionPane.showMessageDialog(
+            DialogoMensagem.aviso(
                     this,
-                    "Atualize os dados antes de realizar uma operação.",
                     "Dados desatualizados",
-                    JOptionPane.WARNING_MESSAGE);
+                    MensagensValidacao.dadosDesatualizados());
 
             return false;
         }
@@ -775,13 +774,13 @@ public class PanelPoupanca extends JFrame {
             return;
         }
 
-        int resposta = JOptionPane.showConfirmDialog(
+        boolean confirmar = DialogoMensagem.confirmar(
                 this,
-                "Deseja realmente sair do sistema?",
                 "Sair do SystemBank",
-                JOptionPane.YES_NO_OPTION);
+                "Deseja realmente sair do sistema?"
+        );
 
-        if (resposta == JOptionPane.YES_OPTION) {
+        if (confirmar) {
             System.exit(0);
         }
     }
