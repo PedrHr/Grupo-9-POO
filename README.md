@@ -32,7 +32,8 @@ Antes de executar o sistema:
 3. Adicione o MySQL Connector/J ao classpath do projeto.
 4. Configure a conexão por variáveis de ambiente (`DB_URL`, `DB_USER` e `DB_PASSWORD`) ou propriedades da JVM (`db.url`, `db.user` e `db.password`).
 5. Na ausência de configuração, o sistema utiliza `jdbc:mysql://localhost:3306/systemBank`, usuário `root` e senha vazia.
-6. Execute `Main.BancoApplication`, que monta as dependências e inicia a tela de login.
+6. Para criar o primeiro administrador, execute `Main.CadastroAdministrador` localmente e preencha suas credenciais. Não distribua essa ferramenta aos clientes.
+7. Execute `Main.BancoApplication`, que monta as dependências e inicia a tela de login.
 
 ---
 
@@ -161,24 +162,26 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ---
 
-## 6. Checklist de Programação Orientada a Objetos
+## 6. Checklist de Programação Orientada a Objetos — critério 1
+
+Este quadro foi revisado com base no checklist já existente neste README (17 conceitos). O enunciado oficial do Trabalho 1 não acompanha o projeto: sua comparação integral e a confirmação das pendências do professor ainda são necessárias. Os testes abaixo verificam as regras do domínio e os contratos do cadastro, sem conexão com o MySQL ou interface gráfica.
 
 | Conceito | Onde foi utilizado                                                                             |
 |---|------------------------------------------------------------------------------------------------|
 | Classes e Objetos | Classes `Cliente`, `Conta`, `Transacao`, `ContaCorrente` e `ContaPoupanca`, com instanciação de objetos durante a execução |
 | Atributos | Atributos das entidades, como `saldoAtual`, `numeroConta`, `nome`, `cpf` e `dataTransacao`     |
-| Métodos | Métodos como `depositarValor()`, `sacarValor()` e `aplicarRendimento()`                        |
+| Métodos | Métodos como `depositarValor()`, `sacarValor()` e `aplicarTaxa()`                        |
 | Construtores | Construtores das classes `Cliente`, `Conta`, `ContaCorrente`, `ContaPoupanca` e `Transacao`    |
 | `this` | Utilizado nos construtores e métodos para referenciar atributos do objeto atual                |
 | Modificadores | Uso de `private` para atributos e `public` para operações disponibilizadas pelas classes       |
-| Encapsulamento | Atributos privados, como `saldoAtual`, com alterações realizadas através de métodos controlados |
+| Encapsulamento | `Conta` protege o saldo e o identificador; `ContaCorrente` e `ContaPoupanca` rejeitam limite/taxa inválidos; a restauração de estado só aceita instantâneos da mesma conta. |
 | Pacotes | Organização do projeto em `Model`, `Repository`, `Service`, `Controller`, `ModelDAO`, `View` e `Main` |
 | Herança | `ContaCorrente` e `ContaPoupanca` herdam de `Conta` utilizando `extends`                       |
 | Polimorfismo | Uso de `Conta` como tipo geral para manipular objetos de `ContaCorrente` e `ContaPoupanca`     |
 | `super` | Utilizado nos construtores das subclasses para chamar o construtor de `Conta`                  |
 | Abstração | `Conta` foi definida como classe abstrata através de `abstract`                                |
 | Interfaces | Interfaces de repositório (`ClienteRepository`, `ContaRepository`, `TransferenciaRepository` e outras) definem contratos para persistência; `ContaDetalheDAO` define estratégias específicas por modalidade. |
-| Enum | Uso de `Conta.TipoConta` para definir o conjunto fechado de modalidades possíveis             |
+| Enum | Uso de `ResultadoExclusaoCliente` para representar resultados discretos da exclusão; `Conta.TipoConta` agora é um identificador aberto.             |
 | Tratamento de Exceções | Uso de `try-with-resources`, `RepositoryException`, rollback e registro técnico de falhas na camada de apresentação |
 | Swing | Interfaces gráficas desenvolvidas com componentes como `JFrame`, `JDialog`, `JButton`, `JTextField` e `JOptionPane` |
 | Data e Hora | Uso de `LocalDateTime` para registrar a data e hora das transações                             |
@@ -191,7 +194,7 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 - **OCP:** `ContaDAO` delega os detalhes de cada modalidade à interface
   `ContaDetalheDAO`. As implementações `ContaCorrenteDetalheDAO` e
   `ContaPoupancaDetalheDAO` podem ser estendidas com uma nova estratégia registrada
-  em `ContaDAOFactory`, sem alterar a lógica central de `ContaDAO`.
+  em `BancoApplication`, sem alterar a lógica central de `ContaDAO`.
 
 ## 8. Exemplos de LSP, ISP e DIP
 
@@ -220,6 +223,45 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 - `MovimentacaoContaService` restaura o estado em memória da conta quando a persistência falha e o rollback foi confirmado. Se o resultado for indeterminado, mantém o estado atualizado em memória até que seja possível consultar novamente o banco.
 - `ContaCorrenteController` aplica a mesma proteção ao atualizar a chave de transação: restaura a chave anterior quando a falha é conhecida e mantém a nova quando o resultado pode ser indeterminado.
 - `ClienteDAO.inserirCliente` recupera a chave primária gerada pelo MySQL e atualiza o objeto `Cliente`, para que a conta seja vinculada ao identificador correto.
-- O cadastro do cliente e a criação da conta são duas operações distintas. Se o cliente for salvo e a criação da conta falhar, a interface informa que o cliente permanece cadastrado e orienta a não repetir o cadastro. A atomicidade conjunta dessas duas etapas ainda não está implementada.
+- O cadastro comum e o administrativo compartilham `CadastroClienteService` e `CadastroClienteRepository`. A implementação `ClienteAdminDAO.cadastrarCliente` insere cliente e conta na mesma transação. Se houver falha conhecida, o rollback desfaz ambas as alterações; se o resultado for indeterminado, a interface orienta consultar os dados antes de repetir.
 
 
+
+
+## 10. Documentação JavaDoc — critério 10
+
+A documentação navegável está em [`docs/javadoc/index.html`](docs/javadoc/index.html).
+Abra esse arquivo no navegador para consultar os pacotes, classes, interfaces, construtores, métodos e contratos. Os comentários descrevem responsabilidades, parâmetros (`@param`), retornos (`@return`) e exceções aplicáveis (`@throws`). Sobrescritas utilizam documentação herdada; os métodos protegidos `efetuarDeposito` e `efetuarSaque` descrevem as diferenças de comportamento.
+
+Exemplos: `Model.Conta`, `Model.ContaCorrente`, `Model.ContaPoupanca`, `Repository.TransferenciaRepository`, `Service.CadastroClienteService`, `Service.MovimentacaoContaService` e `Controller.ClienteController`.
+
+Para regenerar no PowerShell, a partir da raiz do projeto, com JDK 21:
+
+```powershell
+$fontes = @(Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+javadoc -Werror -quiet -encoding UTF-8 -charset UTF-8 -docencoding UTF-8 -d docs/javadoc -windowtitle "SystemBank - API Java" -doctitle "SystemBank - Documentação Java" $fontes
+```
+
+A geração desta versão foi concluída com zero avisos e zero erros, usando `-Werror`.
+
+## 11. Testes do checklist e do cadastro
+
+O arquivo `tests/TesteChecklistPOO.java` é um conjunto de testes executável sem bibliotecas externas. Ele cobre polimorfismo, herança, identificação de modalidades, encapsulamento, validações, rendimento, crédito, exceções, restauração de estado, data/hora e o caso de uso compartilhado de cadastro. O repositório de teste simula as operações: não comprova o comportamento do MySQL real.
+
+```powershell
+$fontes = @(Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+javac --release 17 -encoding UTF-8 -d out/teste $fontes tests/TesteChecklistPOO.java
+java -Dfile.encoding=UTF-8 -cp out/teste TesteChecklistPOO
+```
+
+Resultado da execução: 39 verificações aprovadas. A compilação também foi validada com `--release 17` e o JDK 21. Para concluir a validação integrada, crie o banco em ambiente de teste, cadastre ambas as modalidades pelo login e pela área administrativa, reinicie o sistema, confirme os dados e provoque uma falha controlada na criação da conta para verificar que o cliente não fica cadastrado isoladamente. Teste também as telas e a navegação pelo teclado.
+
+**Escopo:** as senhas dos clientes comuns permanecem com o mecanismo original (texto simples); a proteção PBKDF2 dos administradores foi preservada. A migração de credenciais e a revisão integral dos demais critérios não fazem parte desta alteração. Não use o sistema acadêmico com dados reais.
+
+## 12. Critério 2 — SRP e OCP: extensão de modalidades
+
+A classe abstrata `Conta` implementa o padrão Template Method: validação comum e contrato de movimentação em métodos finais, com pontos de extensão protegidos (`efetuarDeposito` e `efetuarSaque`). `Conta.TipoConta` agora é um identificador aberto. A seleção de estratégias de persistência (incluindo exclusão), a fábrica de cadastro e o roteamento de telas derivam de um único registro de `ModuloConta` em `BancoApplication`. Os cadastros e os indicadores administrativos são dinâmicos. `PoliticaExclusaoConta` concentra as restrições de exclusão; `ChaveTransacaoService` concentra o caso de uso antes executado pelo controller.
+
+**Banco existente:** antes de iniciar esta versão, faça backup e execute a migração `sql/migracao_criterio2.sql` conforme as instruções do arquivo. A alteração troca o `ENUM` fechado por um código textual; não recria tabelas. A migração deve ser validada em um banco de teste.
+
+O guia [Critério 2 — como estender o sistema](docs/criterio-2.md) explica as responsabilidades, os pontos de extensão, o processo de inclusão de uma modalidade real e os limites da implementação. O teste `tests/TesteExtensibilidade.java` inclui uma terceira modalidade exclusivamente de demonstração e exercita os fluxos com JDBC simulado e Swing em modo headless: 26 verificações novas aprovadas, além das 39 verificações anteriores. As contas reais continuam sendo corrente e poupança. Não houve teste integrado com o MySQL real nem validação visual das janelas completas.

@@ -39,30 +39,43 @@ public final class PanelAdmin extends JFrame {
 
     private final transient Runnable acaoAoSair;
 
+    /** Componente ou estado de modelo tabela mantido pela tela. */
     private final TabelaClientesModel modeloTabela =
             new TabelaClientesModel();
 
     private transient List<ClienteResumo> todosClientes =
             new ArrayList<>();
 
+    /** Componente de navegação lateral. */
     private MenuLateral menuLateral;
 
+    /** Tabela de dados exibida ao usuário. */
     private JTable tabela;
 
+    /** Campo de entrada de pesquisa. */
     private JTextField campoPesquisa;
 
+    /** Rótulo de total clientes. */
     private JLabel labelTotalClientes;
-    private JLabel labelContasCorrentes;
-    private JLabel labelContasPoupanca;
+    /** Indicadores por modalidade, derivados do registro de contas. */
+    private final java.util.Map<Model.Conta.TipoConta, JLabel> labelsModalidades = new java.util.LinkedHashMap<>();
+    /** Rótulo de status. */
     private JLabel labelStatus;
 
+    /** Botão de pesquisar. */
     private JButton btnPesquisar;
+    /** Botão de limpar. */
     private JButton btnLimpar;
+    /** Botão de cadastrar. */
     private JButton btnCadastrar;
+    /** Botão de editar. */
     private JButton btnEditar;
+    /** Botão de excluir. */
     private JButton btnExcluir;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean carregando;
+    /** Componente ou estado de dados disponiveis mantido pela tela. */
     private boolean dadosDisponiveis;
 
     private PanelAdmin(
@@ -286,41 +299,33 @@ public final class PanelAdmin extends JFrame {
         return painel;
     }
 
-    // Cria os cartões com os indicadores do sistema.
+    // Cria os cartões a partir das modalidades registradas.
     private JPanel criarCartoesResumo() {
-
-        JPanel painel = new JPanel(
-                new GridLayout(1, 3, 16, 0));
-
+        JPanel painel = new JPanel(new GridLayout(0, 3, 16, 8));
         painel.setOpaque(false);
-
         labelTotalClientes = new JLabel("—");
-
-        labelContasCorrentes = new JLabel("—");
-
-        labelContasPoupanca = new JLabel("—");
-
-        painel.add(
-                ComponentesVisuais.criarCartaoInformacao(
-                        "Total de clientes",
-                        labelTotalClientes,
-                        32,
-                        TemaVisual.PRIMARIA));
-
-        painel.add(
-                ComponentesVisuais.criarCartaoInformacao(
-                        "Contas correntes",
-                        labelContasCorrentes,
-                        32,
-                        TemaVisual.TEXTO));
-
-        painel.add(
-                ComponentesVisuais.criarCartaoInformacao(
-                        "Contas poupança",
-                        labelContasPoupanca,
-                        32,
-                        TemaVisual.TEXTO));
-
+        painel.add(ComponentesVisuais.criarCartaoInformacao("Total de clientes",
+                labelTotalClientes, 32, TemaVisual.PRIMARIA));
+        for (Model.Conta.TipoConta tipo : clienteController.modalidadesDisponiveis()) {
+            JLabel label = new JLabel("—");
+            labelsModalidades.put(tipo, label);
+            painel.add(ComponentesVisuais.criarCartaoInformacao("Contas: " + tipo.rotulo(),
+                    label, 32, TemaVisual.TEXTO));
+        }
+        // Limita a altura dos indicadores quando novas modalidades são registradas.
+        JScrollPane rolagem = new JScrollPane(painel);
+        rolagem.setBorder(null);
+        rolagem.setOpaque(false);
+        rolagem.getViewport().setOpaque(false);
+        rolagem.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        if (labelsModalidades.size() > 2) {
+            int altura = painel.getPreferredSize().height;
+            rolagem.setPreferredSize(new Dimension(0, Math.min(altura + 4, 220)));
+            JPanel container = new JPanel(new BorderLayout());
+            container.setOpaque(false);
+            container.add(rolagem);
+            return container;
+        }
         return painel;
     }
 
@@ -891,34 +896,13 @@ public final class PanelAdmin extends JFrame {
         }
     }
 
-    // Atualiza os indicadores gerais do dashboard.
+    // Atualiza os indicadores sem conhecer as classes concretas das contas.
     private void atualizarResumo() {
-
-        int correntes = 0;
-        int poupancas = 0;
-
-        for (ClienteResumo cliente : todosClientes) {
-
-            if ("CORRENTE".equals(
-                    cliente.getTipoConta())) {
-
-                correntes++;
-
-            } else if ("POUPANCA".equals(
-                    cliente.getTipoConta())) {
-
-                poupancas++;
-            }
-        }
-
-        labelTotalClientes.setText(
-                String.valueOf(todosClientes.size()));
-
-        labelContasCorrentes.setText(
-                String.valueOf(correntes));
-
-        labelContasPoupanca.setText(
-                String.valueOf(poupancas));
+        labelTotalClientes.setText(String.valueOf(todosClientes.size()));
+        labelsModalidades.forEach((tipo, label) -> {
+            long total = todosClientes.stream().filter(cliente -> tipo.name().equals(cliente.getTipoConta())).count();
+            label.setText(String.valueOf(total));
+        });
     }
 
     // Atualiza a quantidade de resultados encontrados.
@@ -1165,9 +1149,7 @@ public final class PanelAdmin extends JFrame {
 
         labelTotalClientes.setText("—");
 
-        labelContasCorrentes.setText("—");
-
-        labelContasPoupanca.setText("—");
+        labelsModalidades.values().forEach(label -> label.setText("—"));
 
         labelStatus.setForeground(
                 TemaVisual.ERRO);

@@ -9,7 +9,8 @@ public interface ContaCorrenteRepository extends ContaRepository {
      * Atualiza a chave de transação da conta corrente.
      *
      * @param conta conta corrente cuja chave será atualizada
-     * @throws IllegalArgumentException se a conta for nula ou não tiver número válido
+     * @throws NullPointerException se a conta for nula
+     * @throws IllegalArgumentException se a conta não tiver número válido
      * @throws RepositoryException se a atualização falhar
      */
     void adicionarChaveTransacao(ContaCorrente conta);

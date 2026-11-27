@@ -18,6 +18,10 @@ import java.util.Objects;
  */
 public final class AdministradorDAO
         implements AdministradorRepository {
+    /** Inicializa a implementação de administrador dao. */
+    public AdministradorDAO() {
+    }
+
 
     private static final String SQL_BUSCAR =
             "SELECT idAdministrador, nome, email, senhaHash "

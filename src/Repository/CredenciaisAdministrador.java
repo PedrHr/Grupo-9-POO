@@ -36,6 +36,8 @@ public final class CredenciaisAdministrador {
     }
 
     /**
+     * Retorna administrador associado às credenciais.
+     *
      * @return administrador associado às credenciais
      */
     public Administrador getAdministrador() {
@@ -43,6 +45,8 @@ public final class CredenciaisAdministrador {
     }
 
     /**
+     * Retorna hash da senha do administrador.
+     *
      * @return hash da senha do administrador
      */
     public String getSenhaHash() {

@@ -2,12 +2,7 @@
 package View;
 
 import Controller.ClienteController;
-import Controller.ContaCorrenteController;
-import Controller.ContaPoupancaController;
-import Controller.TransacaoController;
-import Model.Cliente;
-import Model.ContaCorrente;
-import Model.ContaPoupanca;
+import Model.Conta;
 import Repository.RepositoryException;
 
 import javax.swing.*;
@@ -26,54 +21,58 @@ public class PanelRegistro extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private final transient ClienteController clienteController;
-    private final transient ContaCorrenteController contaCorrenteController;
-    private final transient ContaPoupancaController contaPoupancaController;
-    private final transient TransacaoController transacaoController;
     private final transient Runnable acaoVoltarLogin;
 
+    /** Componente ou estado de nome mantido pela tela. */
     private JTextField nome;
+    /** Componente ou estado de cpf mantido pela tela. */
     private JTextField cpf;
+    /** Componente ou estado de endereco mantido pela tela. */
     private JTextField endereco;
+    /** Componente ou estado de email mantido pela tela. */
     private JTextField email;
+    /** Componente ou estado de senha mantido pela tela. */
     private JPasswordField senha;
 
+    /** Aviso de validação de nome. */
     private JLabel erroNome;
+    /** Aviso de validação de cpf. */
     private JLabel erroCpf;
+    /** Aviso de validação de endereco. */
     private JLabel erroEndereco;
+    /** Aviso de validação de email. */
     private JLabel erroEmail;
+    /** Aviso de validação de senha. */
     private JLabel erroSenha;
 
-    private JRadioButton radioCorrente;
-    private JRadioButton radioPoupanca;
+    /** Componente de seleção das modalidades registradas. */
+    private SeletorModalidadeConta seletorModalidade;
 
+    /** Botão de cadastrar. */
     private JButton btnCadastrar;
+    /** Botão de voltar. */
     private JButton btnVoltar;
+    /** Botão de mostrar. */
     private JButton btnMostrar;
 
+    /** Indica que o cadastro está sendo processado. */
     private boolean cadastrando;
 
     /**
      * Inicializa a tela de cadastro.
      *
      * @param clienteController controller de clientes
-     * @param contaCorrenteController controller de contas correntes
-     * @param contaPoupancaController controller de poupança
-     * @param transacaoController controller de transações
+     * @param acaoVoltarLogin ação executada ao retornar ao login
+     * @throws NullPointerException se o controller ou a ação forem nulos
      */
     @SuppressWarnings("this-escape")
     public PanelRegistro(
             ClienteController clienteController,
-            ContaCorrenteController contaCorrenteController,
-            ContaPoupancaController contaPoupancaController,
-            TransacaoController transacaoController,
             Runnable acaoVoltarLogin
     ) {
         super("SystemBank | Cadastro");
 
-        this.clienteController = clienteController;
-        this.contaCorrenteController = contaCorrenteController;
-        this.contaPoupancaController = contaPoupancaController;
-        this.transacaoController = transacaoController;
+        this.clienteController = Objects.requireNonNull(clienteController);
         this.acaoVoltarLogin = Objects.requireNonNull(acaoVoltarLogin);
 
         configurarJanela();
@@ -370,69 +369,10 @@ public class PanelRegistro extends JFrame {
         return painel;
     }
 
-    // Cria as opções de conta bancária.
+    // Cria opções a partir das modalidades registradas.
     private JPanel criarPainelTipoConta() {
-        JPanel painel = new JPanel(new GridLayout(1, 2, 12, 0));
-        painel.setOpaque(false);
-
-        radioCorrente = new JRadioButton(
-                "Conta corrente", true);
-
-        radioPoupanca = new JRadioButton(
-                "Conta poupança");
-
-        ButtonGroup grupoConta = new ButtonGroup();
-
-        grupoConta.add(radioCorrente);
-        grupoConta.add(radioPoupanca);
-
-        estilizarOpcaoConta(radioCorrente);
-        estilizarOpcaoConta(radioPoupanca);
-
-        radioCorrente.addItemListener(
-                e -> atualizarOpcoesConta());
-
-        radioPoupanca.addItemListener(
-                e -> atualizarOpcoesConta());
-
-        painel.add(radioCorrente);
-        painel.add(radioPoupanca);
-
-        atualizarOpcoesConta();
-
-        return painel;
-    }
-
-    // Padroniza a aparência das opções de conta.
-    private void estilizarOpcaoConta(JRadioButton radio) {
-        radio.setFont(TemaVisual.FONTE_PADRAO);
-        radio.setForeground(TemaVisual.TEXTO);
-        radio.setOpaque(true);
-        radio.setBorderPainted(true);
-        radio.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
-
-    // Atualiza o destaque da opção selecionada.
-    private void atualizarOpcoesConta() {
-        atualizarEstiloRadio(radioCorrente);
-        atualizarEstiloRadio(radioPoupanca);
-    }
-
-    private void atualizarEstiloRadio(JRadioButton radio) {
-        boolean selecionado = radio.isSelected();
-
-        radio.setBackground(selecionado
-                ? new Color(239, 246, 255)
-                : TemaVisual.BRANCO);
-
-        radio.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                selecionado
-                                        ? TemaVisual.PRIMARIA
-                                        : TemaVisual.BORDA),
-                        BorderFactory.createEmptyBorder(
-                                12, 12, 12, 12)));
+        seletorModalidade = new SeletorModalidadeConta(clienteController.modalidadesDisponiveis());
+        return seletorModalidade;
     }
 
     // Cria o título e a linha divisória de uma seção.
@@ -594,7 +534,7 @@ public class PanelRegistro extends JFrame {
         String emailCliente = email.getText().trim();
 
         String senhaCliente =
-                new String(senha.getPassword()).trim();
+                new String(senha.getPassword());
 
         if (!validarCampos(
                 nomeCliente,
@@ -606,30 +546,17 @@ public class PanelRegistro extends JFrame {
             return;
         }
 
-        boolean contaCorrente = radioCorrente.isSelected();
+        Conta.TipoConta tipoConta = seletorModalidade.selecionada();
 
         definirCarregamento(true);
 
         SwingWorker<Void, Void> worker =
                 new SwingWorker<Void, Void>() {
 
-                    private boolean clienteCadastrado;
-
                     @Override
                     protected Void doInBackground() {
-
-                        Cliente cliente = new Cliente(
-                                nomeCliente,
-                                cpfCliente,
-                                enderecoCliente,
-                                emailCliente,
-                                senhaCliente
-                        );
-
-                        clienteController.inserirCliente(cliente);
-                        clienteCadastrado = true;
-
-                        criarConta(cliente, contaCorrente);
+                        clienteController.cadastrarCliente(nomeCliente, cpfCliente, enderecoCliente,
+                                emailCliente, senhaCliente, tipoConta);
 
                         return null;
                     }
@@ -667,8 +594,7 @@ public class PanelRegistro extends JFrame {
                                             ? (RuntimeException) causa
                                             : new RuntimeException(causa);
 
-                            impedirNovaTentativa = clienteCadastrado
-                                    || (erro instanceof RepositoryException
+                            impedirNovaTentativa = (erro instanceof RepositoryException
                                     && ((RepositoryException) erro)
                                     .isResultadoIndeterminado());
 
@@ -694,46 +620,6 @@ public class PanelRegistro extends JFrame {
         worker.execute();
     }
 
-    // Cria a conta vinculada ao cliente cadastrado.
-    private void criarConta(
-            Cliente cliente,
-            boolean contaCorrente
-    ) {
-        try {
-            if (contaCorrente) {
-                ContaCorrente corrente =
-                        new ContaCorrente(cliente);
-
-                contaCorrenteController.inserirConta(corrente);
-
-            } else {
-                ContaPoupanca poupanca =
-                        new ContaPoupanca(cliente);
-
-                contaPoupancaController.inserirConta(poupanca);
-            }
-
-        } catch (RuntimeException ex) {
-            boolean resultadoIndeterminado =
-                    ex instanceof RepositoryException
-                            && ((RepositoryException) ex)
-                            .isResultadoIndeterminado();
-
-            String mensagem = resultadoIndeterminado
-                    ? "O cliente foi cadastrado, mas não foi "
-                      + "possível confirmar a criação da conta. "
-                      + "Consulte o cadastro antes de tentar novamente."
-                    : "O cliente foi cadastrado, mas a conta não "
-                      + "foi criada. Não repita o cadastro; solicite "
-                      + "a conclusão da abertura da conta.";
-
-            throw new RepositoryException(
-                    mensagem,
-                    ex,
-                    resultadoIndeterminado);
-        }
-    }
-
     // Controla os componentes durante o cadastro.
     private void definirCarregamento(boolean carregando) {
         cadastrando = carregando;
@@ -744,8 +630,7 @@ public class PanelRegistro extends JFrame {
         email.setEnabled(!carregando);
         senha.setEnabled(!carregando);
 
-        radioCorrente.setEnabled(!carregando);
-        radioPoupanca.setEnabled(!carregando);
+        seletorModalidade.setEnabled(!carregando);
 
         btnMostrar.setEnabled(!carregando);
         btnCadastrar.setEnabled(!carregando);

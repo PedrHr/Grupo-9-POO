@@ -4,15 +4,10 @@ package View;
 import Controller.AdministradorController;
 import Controller.ClienteAdminController;
 import Controller.ClienteController;
-import Controller.ContaCorrenteController;
-import Controller.ContaPoupancaController;
-import Controller.TransacaoController;
 
 import Model.Administrador;
 import Model.Cliente;
 import Model.Conta;
-import Model.ContaCorrente;
-import Model.ContaPoupanca;
 
 import javax.swing.*;
 
@@ -35,14 +30,8 @@ public final class PanelLogin extends JFrame {
     private final transient ClienteController
             clienteController;
 
-    private final transient ContaCorrenteController
-            contaCorrenteController;
-
-    private final transient ContaPoupancaController
-            contaPoupancaController;
-
-    private final transient TransacaoController
-            transacaoController;
+    private final transient Repository.ContaRepository contaRepository;
+    private final transient RoteadorConta roteadorConta;
 
     private final transient AdministradorController
             administradorController;
@@ -50,38 +39,47 @@ public final class PanelLogin extends JFrame {
     private final transient ClienteAdminController
             clienteAdminController;
 
+    /** Campo de entrada de email. */
     private JTextField campoEmail;
+    /** Campo de entrada de senha. */
     private JPasswordField campoSenha;
 
+    /** Opção de seleção de cliente. */
     private JRadioButton radioCliente;
+    /** Opção de seleção de administrador. */
     private JRadioButton radioAdministrador;
 
+    /** Botão de entrar. */
     private JButton btnEntrar;
+    /** Botão de registro. */
     private JButton btnRegistro;
+    /** Botão de cancelar. */
     private JButton btnCancelar;
 
+    /** Botão de mostrar senha. */
     private JToggleButton btnMostrarSenha;
 
+    /** Rótulo de status. */
     private JLabel labelStatus;
+    /** Rótulo de orientacao. */
     private JLabel labelOrientacao;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean processando;
 
     /**
      * Inicializa a tela de login.
      *
      * @param clienteController controller de clientes
-     * @param contaCorrenteController controller de contas correntes
-     * @param contaPoupancaController controller de poupança
-     * @param transacaoController controller de transações
+     * @param contaRepository consulta genérica de contas
+     * @param roteadorConta estratégias de abertura de telas
      * @param administradorController controller de autenticação administrativa
      * @param clienteAdminController controller de gerenciamento de clientes
      */
     public PanelLogin(
             ClienteController clienteController,
-            ContaCorrenteController contaCorrenteController,
-            ContaPoupancaController contaPoupancaController,
-            TransacaoController transacaoController,
+            Repository.ContaRepository contaRepository,
+            RoteadorConta roteadorConta,
             AdministradorController administradorController,
             ClienteAdminController clienteAdminController
     ) {
@@ -90,14 +88,8 @@ public final class PanelLogin extends JFrame {
         this.clienteController =
                 Objects.requireNonNull(clienteController);
 
-        this.contaCorrenteController =
-                Objects.requireNonNull(contaCorrenteController);
-
-        this.contaPoupancaController =
-                Objects.requireNonNull(contaPoupancaController);
-
-        this.transacaoController =
-                Objects.requireNonNull(transacaoController);
+        this.contaRepository = Objects.requireNonNull(contaRepository);
+        this.roteadorConta = Objects.requireNonNull(roteadorConta);
 
         this.administradorController =
                 Objects.requireNonNull(administradorController);
@@ -798,8 +790,7 @@ public final class PanelLogin extends JFrame {
                             }
 
                             Conta conta =
-                                    contaCorrenteController
-                                            .buscarContaCliente(cliente);
+                                    contaRepository.buscarConta(cliente);
 
                             return new DadosLoginCliente(
                                     cliente, conta);
@@ -867,25 +858,7 @@ public final class PanelLogin extends JFrame {
             return;
         }
 
-        switch (dados.conta.getTipoConta()) {
-
-            case CORRENTE ->
-
-                    PanelConta.exibir(
-                            dados.cliente,
-                            (ContaCorrente) dados.conta,
-                            contaCorrenteController,
-                            transacaoController
-                    );
-
-            case POUPANCA ->
-
-                    PanelPoupanca.exibir(
-                            dados.cliente,
-                            (ContaPoupanca) dados.conta,
-                            contaPoupancaController
-                    );
-        }
+        roteadorConta.abrir(dados.cliente, dados.conta);
 
         dispose();
     }
@@ -982,9 +955,6 @@ public final class PanelLogin extends JFrame {
 
         new PanelRegistro(
                 clienteController,
-                contaCorrenteController,
-                contaPoupancaController,
-                transacaoController,
                 this::reabrirLogin
         );
 
@@ -996,9 +966,8 @@ public final class PanelLogin extends JFrame {
 
         new PanelLogin(
                 clienteController,
-                contaCorrenteController,
-                contaPoupancaController,
-                transacaoController,
+                contaRepository,
+                roteadorConta,
                 administradorController,
                 clienteAdminController
         );

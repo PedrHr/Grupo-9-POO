@@ -17,6 +17,10 @@ import java.util.OptionalInt;
 
 /** Implementa as operações JDBC necessárias para uma transferência atômica. */
 public class TransacaoDAO implements TransferenciaRepository {
+    /** Inicializa a implementação de transacao dao. */
+    public TransacaoDAO() {
+    }
+
 
     /* Cada thread mantém sua própria conexão durante o ciclo de uma transferência. */
     private final ThreadLocal<Connection> conexaoTransacao = new ThreadLocal<>();

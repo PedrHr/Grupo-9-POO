@@ -14,6 +14,10 @@ import java.util.List;
 
 /** Executa consultas JDBC do histórico de transações de uma conta. */
 public class ExtratoDAO implements ExtratoRepository {
+    /** Inicializa a implementação de extrato dao. */
+    public ExtratoDAO() {
+    }
+
 
     private static final String SQL_BUSCAR_EXTRATO =
             "SELECT VALOR, CONTAORIGEM, CONTADestino, DATATRANSACAO "

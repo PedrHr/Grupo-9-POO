@@ -17,6 +17,11 @@ public class TransferenciaService {
 
     private final TransferenciaRepository transferenciaRepository;
 
+    /**
+     * Inicializa o serviço com a porta de saída que controla a transação de transferência.
+     * @param transferenciaRepository porta de persistência transacional de transferências
+     * @throws NullPointerException se um argumento obrigatório for nulo
+     */
     public TransferenciaService(TransferenciaRepository transferenciaRepository) {
         this.transferenciaRepository = Objects.requireNonNull(
                 transferenciaRepository, "O repositório de transferência é obrigatório.");

@@ -46,6 +46,8 @@ public final class Administrador {
     }
 
     /**
+     * Retorna identificador do administrador.
+     *
      * @return identificador do administrador
      */
     public int getIdAdministrador() {
@@ -53,6 +55,8 @@ public final class Administrador {
     }
 
     /**
+     * Retorna nome do administrador.
+     *
      * @return nome do administrador
      */
     public String getNome() {
@@ -60,6 +64,8 @@ public final class Administrador {
     }
 
     /**
+     * Retorna e-mail do administrador.
+     *
      * @return e-mail do administrador
      */
     public String getEmail() {

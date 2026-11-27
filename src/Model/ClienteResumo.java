@@ -45,37 +45,58 @@ public final class ClienteResumo {
         this.tipoConta = tipoConta;
     }
 
-    /** @return identificador do cliente */
+    /**
+     * Retorna identificador do cliente.
+     * @return identificador do cliente
+     */
     public int getIdCliente() {
         return idCliente;
     }
 
-    /** @return nome do cliente */
+    /**
+     * Retorna nome do cliente.
+     * @return nome do cliente
+     */
     public String getNome() {
         return nome;
     }
 
-    /** @return CPF do cliente */
+    /**
+     * Retorna CPF do cliente.
+     * @return CPF do cliente
+     */
     public String getCpf() {
         return cpf;
     }
 
-    /** @return endereço cadastrado */
+    /**
+     * Retorna endereço cadastrado.
+     * @return endereço cadastrado
+     */
     public String getEndereco() {
         return endereco;
     }
 
-    /** @return e-mail cadastrado */
+    /**
+     * Retorna e-mail cadastrado.
+     * @return e-mail cadastrado
+     */
     public String getEmail() {
         return email;
     }
 
-    /** @return número da conta ou null */
+    /**
+     * Retorna número da conta ou null.
+     * @return número da conta ou null
+     */
     public Integer getNumeroConta() {
         return numeroConta;
     }
 
-    /** @return tipo da conta ou null */
+    /**
+     * Retorna tipo da conta ou null.
+     * @return tipo da conta ou null
+     */
     public String getTipoConta() {
         return tipoConta;
     }

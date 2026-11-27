@@ -1,9 +1,7 @@
 
 package Repository;
 
-import Model.Cliente;
 import Model.ClienteResumo;
-import Model.Conta;
 import Model.ResultadoExclusaoCliente;
 
 import java.util.List;
@@ -12,10 +10,13 @@ import java.util.List;
  * Define as operações de persistência utilizadas
  * no gerenciamento administrativo de clientes.
  */
-public interface ClienteAdminRepository {
+public interface ClienteAdminRepository extends CadastroClienteRepository {
 
     /**
+     * Retorna lista dos clientes cadastrados.
+     *
      * @return lista dos clientes cadastrados
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     List<ClienteResumo> listarClientes();
 
@@ -24,21 +25,9 @@ public interface ClienteAdminRepository {
      *
      * @param termo informação utilizada na pesquisa
      * @return clientes encontrados
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     List<ClienteResumo> pesquisarClientes(String termo);
-
-    /**
-     * Cadastra um cliente e sua conta bancária
-     * em uma única transação.
-     *
-     * @param cliente cliente que será cadastrado
-     * @param conta conta vinculada ao cliente
-     * @return resumo do cliente cadastrado
-     */
-    ClienteResumo cadastrarCliente(
-            Cliente cliente,
-            Conta conta
-    );
 
     /**
      * Atualiza os dados cadastrais de um cliente.

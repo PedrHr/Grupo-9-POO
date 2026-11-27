@@ -11,6 +11,11 @@ public class MovimentacaoContaService {
 
     private final ContaRepository contaRepository;
 
+    /**
+     * Inicializa o serviço com o repositório que persistirá os estados resultantes das movimentações.
+     * @param contaRepository repositório para persistência e consulta das contas
+     * @throws NullPointerException se um argumento obrigatório for nulo
+     */
     public MovimentacaoContaService(ContaRepository contaRepository) {
         this.contaRepository = Objects.requireNonNull(
                 contaRepository, "O repositório de contas é obrigatório.");
@@ -22,7 +27,7 @@ public class MovimentacaoContaService {
      * @param conta conta que receberá o depósito
      * @param valor valor a depositar
      * @return mensagem de sucesso ou de validação da regra de domínio
-     * @throws IllegalArgumentException se a conta for nula
+     * @throws NullPointerException se a conta for nula
      * @throws RepositoryException se não for possível salvar a movimentação
      */
     public String depositar(Conta conta, double valor) {
@@ -39,7 +44,7 @@ public class MovimentacaoContaService {
      * @param conta conta de onde será retirado o valor
      * @param valor valor a sacar
      * @return mensagem de sucesso ou de validação da regra de domínio
-     * @throws IllegalArgumentException se a conta for nula
+     * @throws NullPointerException se a conta for nula
      * @throws RepositoryException se não for possível salvar a movimentação
      */
     public String sacar(Conta conta, double valor) {

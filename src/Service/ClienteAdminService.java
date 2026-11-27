@@ -3,13 +3,9 @@ package Service;
 
 import Model.Administrador;
 import Model.ClienteResumo;
-import Model.Cliente;
 import Model.Conta;
-import Model.ContaCorrente;
-import Model.ContaPoupanca;
 import Model.ResultadoExclusaoCliente;
 
-import java.util.Locale;
 import Repository.ClienteAdminRepository;
 
 import java.util.List;
@@ -24,16 +20,20 @@ public final class ClienteAdminService {
     private final ClienteAdminRepository repository;
 
     private final AdministradorService administradorService;
+    private final CadastroClienteService cadastroClienteService;
 
     /**
      * Inicializa o serviço de gerenciamento.
      *
      * @param repository repositório administrativo
      * @param administradorService serviço de autenticação
+     * @param cadastroClienteService caso de uso compartilhado de abertura de conta
+     * @throws NullPointerException se uma dependência for nula
      */
     public ClienteAdminService(
             ClienteAdminRepository repository,
-            AdministradorService administradorService
+            AdministradorService administradorService,
+            CadastroClienteService cadastroClienteService
     ) {
         this.repository = Objects.requireNonNull(
                 repository,
@@ -42,6 +42,7 @@ public final class ClienteAdminService {
         this.administradorService = Objects.requireNonNull(
                 administradorService,
                 "O serviço de administradores é obrigatório.");
+        this.cadastroClienteService = Objects.requireNonNull(cadastroClienteService);
     }
 
 
@@ -56,6 +57,9 @@ public final class ClienteAdminService {
      * @param senha senha inicial do cliente
      * @param tipoConta modalidade da conta
      * @return resumo do cliente cadastrado
+     * @throws SecurityException se a sessão não for autorizada
+     * @throws IllegalArgumentException se os dados forem inválidos
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public ClienteResumo cadastrarCliente(
             Administrador administrador,
@@ -69,108 +73,7 @@ public final class ClienteAdminService {
         administradorService.verificarSessao(
                 administrador);
 
-        String nomeNormalizado = normalizarTexto(nome);
-
-        String cpfNormalizado = normalizarCpf(cpf);
-
-        String enderecoNormalizado =
-                normalizarTexto(endereco);
-
-        String emailNormalizado =
-                normalizarTexto(email)
-                        .toLowerCase(Locale.ROOT);
-
-        validarDadosCadastro(
-                nomeNormalizado,
-                cpfNormalizado,
-                enderecoNormalizado,
-                emailNormalizado,
-                senha,
-                tipoConta
-        );
-
-        Cliente cliente = new Cliente(
-                nomeNormalizado,
-                cpfNormalizado,
-                enderecoNormalizado,
-                emailNormalizado,
-                senha
-        );
-
-        Conta conta = criarConta(cliente, tipoConta);
-
-        return repository.cadastrarCliente(
-                cliente, conta);
-    }
-
-    // Valida os dados específicos do cadastro.
-    private void validarDadosCadastro(
-            String nome,
-            String cpf,
-            String endereco,
-            String email,
-            String senha,
-            Conta.TipoConta tipoConta
-    ) {
-        validarDadosPessoais(
-                nome,
-                cpf,
-                endereco,
-                email
-        );
-
-        if (senha == null
-                || senha.isBlank()
-                || senha.length() > 45) {
-
-            throw new IllegalArgumentException(
-                    "Informe uma senha "
-                            + "com até 45 caracteres.");
-        }
-
-        if (tipoConta == null) {
-
-            throw new IllegalArgumentException(
-                    "Selecione o tipo de conta.");
-        }
-    }
-
-    // Valida os dados compartilhados pelo cadastro e edição.
-    private void validarDadosPessoais(
-            String nome,
-            String cpf,
-            String endereco,
-            String email
-    ) {
-        if (nome.isBlank()
-                || nome.length() > 100) {
-
-            throw new IllegalArgumentException(
-                    "Informe um nome com até 100 caracteres.");
-        }
-
-        if (!cpf.matches("\\d{11}")) {
-
-            throw new IllegalArgumentException(
-                    "O CPF deve conter 11 dígitos.");
-        }
-
-        if (endereco.isBlank()
-                || endereco.length() > 150) {
-
-            throw new IllegalArgumentException(
-                    "Informe um endereço "
-                            + "com até 150 caracteres.");
-        }
-
-        if (email.length() > 45
-                || !email.matches(
-                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-
-            throw new IllegalArgumentException(
-                    "Informe um e-mail válido "
-                            + "com até 45 caracteres.");
-        }
+        return cadastroClienteService.cadastrarCliente(nome, cpf, endereco, email, senha, tipoConta);
     }
 
     /**
@@ -186,6 +89,7 @@ public final class ClienteAdminService {
      * ou false caso o cliente não exista
      * @throws SecurityException caso o acesso não seja autorizado
      * @throws IllegalArgumentException caso os dados sejam inválidos
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public boolean atualizarCliente(
             Administrador administrador,
@@ -204,62 +108,9 @@ public final class ClienteAdminService {
                     "Identificador de cliente inválido.");
         }
 
-        String nomeNormalizado =
-                normalizarTexto(nome);
-
-        String cpfNormalizado =
-                normalizarCpf(cpf);
-
-        String enderecoNormalizado =
-                normalizarTexto(endereco);
-
-        String emailNormalizado =
-                normalizarTexto(email)
-                        .toLowerCase(Locale.ROOT);
-
-        validarDadosPessoais(
-                nomeNormalizado,
-                cpfNormalizado,
-                enderecoNormalizado,
-                emailNormalizado
-        );
-
-        return repository.atualizarCliente(
-                idCliente,
-                nomeNormalizado,
-                cpfNormalizado,
-                enderecoNormalizado,
-                emailNormalizado
-        );
-    }
-
-
-
-    // Remove espaços desnecessários.
-    private String normalizarTexto(String texto) {
-        return texto == null ? "" : texto.trim();
-    }
-
-    // Remove a pontuação utilizada na apresentação do CPF.
-    private String normalizarCpf(String cpf) {
-        return normalizarTexto(cpf)
-                .replace(".", "")
-                .replace("-", "");
-    }
-
-    // Cria a conta conforme a modalidade selecionada.
-    private Conta criarConta(
-            Cliente cliente,
-            Conta.TipoConta tipoConta
-    ) {
-        return switch (tipoConta) {
-
-            case CORRENTE ->
-                    new ContaCorrente(cliente);
-
-            case POUPANCA ->
-                    new ContaPoupanca(cliente);
-        };
+        CadastroClienteService.DadosPessoais dados = CadastroClienteService.validarDadosPessoais(
+                nome, cpf, endereco, email);
+        return repository.atualizarCliente(idCliente, dados.nome(), dados.cpf(), dados.endereco(), dados.email());
     }
 
     /**
@@ -268,6 +119,7 @@ public final class ClienteAdminService {
      * @param administrador administrador autenticado
      * @return lista dos clientes cadastrados
      * @throws SecurityException caso o acesso não seja autorizado
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public List<ClienteResumo> listarClientes(
             Administrador administrador
@@ -285,6 +137,7 @@ public final class ClienteAdminService {
      * @param termo informação utilizada na pesquisa
      * @return lista dos clientes encontrados
      * @throws SecurityException caso o acesso não seja autorizado
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public List<ClienteResumo> pesquisarClientes(
             Administrador administrador,
@@ -311,6 +164,7 @@ public final class ClienteAdminService {
      * não seja autorizado
      * @throws IllegalArgumentException caso o
      * identificador seja inválido
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public ResultadoExclusaoCliente excluirCliente(
             Administrador administrador,
@@ -328,4 +182,11 @@ public final class ClienteAdminService {
         return repository.excluirCliente(idCliente);
     }
 
+    /**
+     * Consulta as modalidades cadastráveis, sem consultar o banco.
+     * @return modalidades registradas
+     */
+    public java.util.List<Conta.TipoConta> modalidadesDisponiveis() {
+        return cadastroClienteService.modalidadesDisponiveis();
+    }
 }

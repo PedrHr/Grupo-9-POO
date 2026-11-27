@@ -13,6 +13,10 @@ import java.util.Objects;
 
 /** Implementa o acesso JDBC aos dados dos clientes. */
 public class ClienteDAO implements ClienteRepository {
+    /** Inicializa a implementação de cliente dao. */
+    public ClienteDAO() {
+    }
+
 
     private static final String SQL_INSERIR =
             "INSERT INTO CLIENTE (NOME, CPF, ENDERECO, EMAIL, SENHA) VALUES (?, ?, ?, ?, ?)";

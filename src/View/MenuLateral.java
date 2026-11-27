@@ -18,8 +18,10 @@ public class MenuLateral extends JPanel {
     private static final Color COR_TEXTO_SECUNDARIO =
             new Color(148, 163, 184);
 
+    /** Agrupamento das opções de navegação. */
     private final JPanel painelOpcoes;
 
+    /** Botão de sair. */
     private final JButton btnSair;
 
     /**

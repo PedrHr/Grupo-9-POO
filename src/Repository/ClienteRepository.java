@@ -9,7 +9,7 @@ public interface ClienteRepository {
      * Cadastra o cliente e atualiza seu identificador com o valor gerado pelo banco.
      *
      * @param cliente cliente que será cadastrado
-     * @throws IllegalArgumentException se o cliente for nulo
+     * @throws NullPointerException se o cliente for nulo
      * @throws RepositoryException se o cadastro não puder ser concluído
      */
     void inserirCliente(Cliente cliente);

@@ -28,21 +28,32 @@ public class PanelTransacao extends JDialog {
 
     private final transient TransacaoController transacaoController;
 
+    /** Número da conta que inicia a transferência. */
     private final int numeroContaOrigem;
 
+    /** Campo de entrada de valor. */
     private JTextField txtValor;
+    /** Campo de entrada de destino. */
     private JTextField txtDestino;
 
+    /** Aviso de validação de valor. */
     private JLabel erroValor;
+    /** Aviso de validação de destino. */
     private JLabel erroDestino;
+    /** Rótulo de status. */
     private JLabel labelStatus;
 
+    /** Botão de enviar. */
     private JButton btnEnviar;
+    /** Botão de voltar. */
     private JButton btnVoltar;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean processando;
+    /** Indica que o resultado da operação não pôde ser confirmado. */
     private boolean resultadoIndeterminado;
 
+    /** Formatador utilizado na exibição de valores monetários. */
     private final NumberFormat formatoMoeda =
             NumberFormat.getCurrencyInstance(
                     Locale.forLanguageTag("pt-BR"));

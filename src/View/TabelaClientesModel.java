@@ -14,6 +14,10 @@ import java.util.Objects;
  */
 public final class TabelaClientesModel
         extends AbstractTableModel {
+    /** Inicializa o modelo de tabela vazio. */
+    public TabelaClientesModel() {
+    }
+
 
     private static final long serialVersionUID = 1L;
 
@@ -178,13 +182,10 @@ public final class TabelaClientesModel
             return "Sem conta";
         }
 
-        return switch (tipoConta) {
-
-            case "CORRENTE" -> "Corrente";
-
-            case "POUPANCA" -> "Poupança";
-
-            default -> "Não identificado";
-        };
+        try {
+            return Model.Conta.TipoConta.valueOf(tipoConta).rotulo();
+        } catch (IllegalArgumentException e) {
+            return "Não identificado";
+        }
     }
 }

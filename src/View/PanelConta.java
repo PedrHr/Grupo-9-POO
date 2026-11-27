@@ -28,19 +28,30 @@ public class PanelConta extends JFrame {
 
     private transient ContaCorrente contaCorrente;
 
+    /** Rótulo de saldo. */
     private JLabel labelSaldo;
+    /** Rótulo de limite. */
     private JLabel labelLimite;
+    /** Rótulo de chave. */
     private JLabel labelChave;
+    /** Rótulo de numero conta. */
     private JLabel labelNumeroConta;
+    /** Rótulo de status. */
     private JLabel labelStatus;
 
+    /** Componente de navegação lateral. */
     private MenuLateral menuLateral;
+    /** Agrupamento dos atalhos para operações bancárias. */
     private JPanel painelAtalhos;
+    /** Botão de atualizar. */
     private JButton btnAtualizar;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean carregando;
+    /** Indica se os dados exibidos correspondem à última consulta bem-sucedida. */
     private boolean dadosAtualizados = true;
 
+    /** Formatador utilizado na exibição de valores monetários. */
     private final NumberFormat formatoMoeda =
             NumberFormat.getCurrencyInstance(
                     Locale.forLanguageTag("pt-BR"));

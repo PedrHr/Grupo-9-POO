@@ -12,26 +12,39 @@ import java.awt.*;
 public final class TemaVisual {
 
     // Paleta de cores
+    /** Cor de destaque das ações principais. */
     public static final Color PRIMARIA = new Color(37, 99, 235);
+    /** Cor institucional escura. */
     public static final Color AZUL_ESCURO = new Color(15, 23, 42);
+    /** Cor de fundo das telas. */
     public static final Color FUNDO = new Color(241, 245, 249);
+    /** Cor de superfícies e textos de contraste. */
     public static final Color BRANCO = Color.WHITE;
+    /** Cor principal de texto. */
     public static final Color TEXTO = new Color(15, 23, 42);
+    /** Cor dos textos de apoio. */
     public static final Color TEXTO_SECUNDARIO = new Color(100, 116, 139);
+    /** Cor das bordas de campos e cartões. */
     public static final Color BORDA = new Color(203, 213, 225);
+    /** Cor semântica de sucesso. */
     public static final Color SUCESSO = new Color(22, 163, 74);
+    /** Cor semântica de erro. */
     public static final Color ERRO = new Color(220, 38, 38);
 
     // Fontes
+    /** Tipografia dos textos comuns. */
     public static final Font FONTE_PADRAO =
             new Font("SansSerif", Font.PLAIN, 14);
 
+    /** Tipografia dos títulos principais. */
     public static final Font FONTE_TITULO =
             new Font("SansSerif", Font.BOLD, 28);
 
+    /** Tipografia dos subtítulos. */
     public static final Font FONTE_SUBTITULO =
             new Font("SansSerif", Font.BOLD, 18);
 
+    /** Tipografia das ações e rótulos destacados. */
     public static final Font FONTE_BOTAO =
             new Font("SansSerif", Font.BOLD, 14);
 

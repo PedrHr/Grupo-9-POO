@@ -44,6 +44,9 @@ public final class ClienteAdminController {
      * @param senha senha inicial
      * @param tipoConta modalidade da conta
      * @return resumo do cliente cadastrado
+     * @throws SecurityException se o acesso não for autorizado
+     * @throws IllegalArgumentException se os dados ou o identificador forem inválidos
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public ClienteResumo cadastrarCliente(
             Administrador administrador,
@@ -70,6 +73,8 @@ public final class ClienteAdminController {
      *
      * @param administrador administrador autenticado
      * @return lista dos clientes cadastrados
+     * @throws SecurityException se o acesso não for autorizado
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public List<ClienteResumo> listarClientes(
             Administrador administrador
@@ -89,6 +94,9 @@ public final class ClienteAdminController {
      * @param email novo e-mail
      * @return true se a atualização for concluída
      * ou false caso o cliente não exista
+     * @throws SecurityException se o acesso não for autorizado
+     * @throws IllegalArgumentException se os dados ou o identificador forem inválidos
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public boolean atualizarCliente(
             Administrador administrador,
@@ -114,6 +122,8 @@ public final class ClienteAdminController {
      * @param administrador administrador autenticado
      * @param termo informação utilizada na pesquisa
      * @return lista dos clientes encontrados
+     * @throws SecurityException se o acesso não for autorizado
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public List<ClienteResumo> pesquisarClientes(
             Administrador administrador,
@@ -132,6 +142,9 @@ public final class ClienteAdminController {
      * @param administrador administrador autenticado
      * @param idCliente identificador do cliente
      * @return resultado da tentativa de exclusão
+     * @throws SecurityException se o acesso não for autorizado
+     * @throws IllegalArgumentException se os dados ou o identificador forem inválidos
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     public ResultadoExclusaoCliente excluirCliente(
             Administrador administrador,
@@ -143,4 +156,11 @@ public final class ClienteAdminController {
         );
     }
 
+    /**
+     * Consulta as modalidades cadastráveis, sem consultar o banco.
+     * @return modalidades registradas
+     */
+    public java.util.List<Conta.TipoConta> modalidadesDisponiveis() {
+        return service.modalidadesDisponiveis();
+    }
 }

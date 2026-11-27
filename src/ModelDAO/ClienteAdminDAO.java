@@ -7,6 +7,7 @@ import Repository.RepositoryException;
 import Model.Cliente;
 import Model.Conta;
 import Model.ResultadoExclusaoCliente;
+import Model.PoliticaExclusaoConta;
 import java.math.BigDecimal;
 
 import java.sql.Connection;
@@ -61,14 +62,6 @@ public final class ClienteAdminDAO
                     + "WHERE contaOrigem = ? OR contaDestino = ? "
                     + "LIMIT 1 FOR UPDATE";
 
-    private static final String SQL_EXCLUIR_CORRENTE =
-            "DELETE FROM contaCorrente "
-                    + "WHERE idContaCorrente = ?";
-
-    private static final String SQL_EXCLUIR_POUPANCA =
-            "DELETE FROM contaPoupanca "
-                    + "WHERE idContaPoupanca = ?";
-
     private static final String SQL_EXCLUIR_CONTA =
             "DELETE FROM Conta WHERE numeroConta = ?";
 
@@ -77,18 +70,6 @@ public final class ClienteAdminDAO
 
 
     private final ContaDAO contaDAO;
-
-    /**
-     * Inicializa o DAO com as estratégias
-     * de persistência das contas bancárias.
-     */
-    public ClienteAdminDAO() {
-
-        this(new ContaDAO(List.of(
-                new ContaCorrenteDetalheDAO(),
-                new ContaPoupancaDetalheDAO()
-        )));
-    }
 
     /**
      * Inicializa o DAO com uma implementação
@@ -110,6 +91,7 @@ public final class ClienteAdminDAO
      * @param cliente cliente que será cadastrado
      * @param conta conta vinculada ao cliente
      * @return resumo do cliente cadastrado
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     @Override
     public ClienteResumo cadastrarCliente(
@@ -208,6 +190,7 @@ public final class ClienteAdminDAO
      * @param email novo e-mail
      * @return true se a atualização for concluída
      * ou false caso o cliente não exista
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     @Override
     public boolean atualizarCliente(
@@ -400,6 +383,7 @@ public final class ClienteAdminDAO
      *
      * @param termo informação utilizada na pesquisa
      * @return lista dos clientes encontrados
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     @Override
     public List<ClienteResumo> pesquisarClientes(
@@ -456,6 +440,7 @@ public final class ClienteAdminDAO
      *
      * @param idCliente identificador do cliente
      * @return resultado da tentativa de exclusão
+     * @throws Repository.RepositoryException se a persistência falhar
      */
     @Override
     public ResultadoExclusaoCliente excluirCliente(
@@ -596,21 +581,12 @@ public final class ClienteAdminDAO
                             + "o saldo da conta.");
         }
 
-        if (saldo.compareTo(BigDecimal.ZERO) != 0) {
+        ResultadoExclusaoCliente permissao = PoliticaExclusaoConta.avaliar(saldo, false);
+        if (permissao != ResultadoExclusaoCliente.EXCLUIDO) return permissao;
+        permissao = PoliticaExclusaoConta.avaliar(saldo, possuiTransacoes(conexao, numeroConta));
+        if (permissao != ResultadoExclusaoCliente.EXCLUIDO) return permissao;
 
-            return ResultadoExclusaoCliente.POSSUI_SALDO;
-        }
-
-        if (possuiTransacoes(conexao, numeroConta)) {
-
-            return ResultadoExclusaoCliente.POSSUI_TRANSACOES;
-        }
-
-        excluirDetalhesConta(
-                conexao,
-                numeroConta,
-                tipoConta
-        );
+        contaDAO.excluirDetalhesComConexao(conexao, numeroConta, Conta.TipoConta.valueOf(tipoConta));
 
         executarDelete(
                 conexao,
@@ -639,36 +615,6 @@ public final class ClienteAdminDAO
 
                 return resultado.next();
             }
-        }
-    }
-
-    // Exclui os detalhes conforme a modalidade da conta.
-    private void excluirDetalhesConta(
-            Connection conexao,
-            int numeroConta,
-            String tipoConta
-    ) throws SQLException {
-
-        if ("CORRENTE".equals(tipoConta)) {
-
-            executarDelete(
-                    conexao,
-                    SQL_EXCLUIR_CORRENTE,
-                    numeroConta
-            );
-
-        } else if ("POUPANCA".equals(tipoConta)) {
-
-            executarDelete(
-                    conexao,
-                    SQL_EXCLUIR_POUPANCA,
-                    numeroConta
-            );
-
-        } else {
-
-            throw new SQLException(
-                    "Tipo de conta não reconhecido.");
         }
     }
 

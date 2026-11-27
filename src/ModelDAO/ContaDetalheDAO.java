@@ -12,20 +12,24 @@ import java.sql.SQLException;
 public interface ContaDetalheDAO {
 
     /**
-     * Informa se esta implementação persiste os detalhes do objeto recebido.
-     *
-     * @param conta conta que será verificada
-     * @return true quando esta implementação atende ao tipo da conta
+     * Identifica a modalidade suportada por esta estratégia.
+     * @return código estável da modalidade
      */
-    boolean atende(Conta conta);
+    Conta.TipoConta tipoConta();
 
     /**
-     * Informa se esta implementação atende à modalidade armazenada no banco.
-     *
-     * @param tipoConta modalidade da conta
-     * @return true quando esta implementação atende à modalidade
+     * Identifica a classe concreta que esta estratégia sabe persistir.
+     * @return classe de conta suportada
      */
-    boolean atendeTipoConta(Conta.TipoConta tipoConta);
+    Class<? extends Conta> classeConta();
+
+    /**
+     * Exclui os detalhes específicos dentro da transação fornecida.
+     * @param conexao conexão da transação
+     * @param numeroConta identificador da conta
+     * @throws SQLException se a exclusão falhar
+     */
+    void excluir(Connection conexao, int numeroConta) throws SQLException;
 
     /**
      * Insere os dados específicos da conta.

@@ -31,17 +31,26 @@ public final class DialogoEdicaoCliente extends JDialog {
 
     private final transient ClienteResumo cliente;
 
+    /** Campo de entrada de nome. */
     private JTextField campoNome;
+    /** Campo de entrada de cpf. */
     private JTextField campoCpf;
+    /** Campo de entrada de endereco. */
     private JTextField campoEndereco;
+    /** Campo de entrada de email. */
     private JTextField campoEmail;
 
+    /** Botão de salvar. */
     private JButton btnSalvar;
+    /** Botão de cancelar. */
     private JButton btnCancelar;
 
+    /** Rótulo de status. */
     private JLabel labelStatus;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean processando;
+    /** Indica se a listagem deve ser consultada novamente após fechar o diálogo. */
     private boolean atualizarListagem;
 
     private DialogoEdicaoCliente(
@@ -262,14 +271,11 @@ public final class DialogoEdicaoCliente extends JDialog {
             return "Sem conta";
         }
 
-        return switch (tipo) {
-
-            case "CORRENTE" -> "Corrente";
-
-            case "POUPANCA" -> "Poupança";
-
-            default -> "Não identificada";
-        };
+        try {
+            return Model.Conta.TipoConta.valueOf(tipo).rotulo();
+        } catch (IllegalArgumentException e) {
+            return "Não identificado";
+        }
     }
 
     // Cria os campos de dados pessoais.

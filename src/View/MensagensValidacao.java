@@ -11,6 +11,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para campos obrigatórios vazios.
+     *
      * @return mensagem para campos obrigatórios vazios
      */
     public static String camposVazios() {
@@ -18,6 +20,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Produz a mensagem de validação para o campo indicado.
+     *
      * @param campo nome do campo obrigatório
      * @return mensagem de preenchimento obrigatório
      */
@@ -28,6 +32,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para valores monetários inválidos.
+     *
      * @return mensagem para valores monetários inválidos
      */
     public static String valorInvalido() {
@@ -36,6 +42,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para credenciais incorretas.
+     *
      * @return mensagem para credenciais incorretas
      */
     public static String credenciaisInvalidas() {
@@ -43,6 +51,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para CPF com quantidade inválida de dígitos.
+     *
      * @return mensagem para CPF com quantidade inválida de dígitos
      */
     public static String cpfInvalido() {
@@ -50,6 +60,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para chave de transação inválida.
+     *
      * @return mensagem para chave de transação inválida
      */
     public static String chaveInvalida() {
@@ -57,6 +69,8 @@ public final class MensagensValidacao {
     }
 
     /**
+     * Retorna mensagem para dados bancários desatualizados.
+     *
      * @return mensagem para dados bancários desatualizados
      */
     public static String dadosDesatualizados() {

@@ -17,6 +17,10 @@ import java.util.Base64;
  */
 public final class ProtecaoSenhaPBKDF2
         implements ProtecaoSenha {
+    /** Inicializa a implementação de protecao senha pbkdf2. */
+    public ProtecaoSenhaPBKDF2() {
+    }
+
 
     private static final String ALGORITMO =
             "PBKDF2WithHmacSHA256";

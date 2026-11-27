@@ -12,15 +12,26 @@ import java.sql.Types;
 
 /** Persistência dos atributos exclusivos de uma conta corrente. */
 public class ContaCorrenteDetalheDAO implements ContaDetalheDAO {
-
-    @Override
-    public boolean atende(Conta conta) {
-        return conta instanceof ContaCorrente;
+    /** Inicializa a implementação de conta corrente detalhe dao. */
+    public ContaCorrenteDetalheDAO() {
     }
 
+
     @Override
-    public boolean atendeTipoConta(Conta.TipoConta tipoConta) {
-        return tipoConta == Conta.TipoConta.CORRENTE;
+    public Conta.TipoConta tipoConta() { return Conta.TipoConta.CORRENTE; }
+
+    @Override
+    public Class<? extends Conta> classeConta() { return ContaCorrente.class; }
+
+    @Override
+    public void excluir(Connection conexao, int numeroConta) throws SQLException {
+        try (PreparedStatement stmt = conexao.prepareStatement(
+                "DELETE FROM CONTACORRENTE WHERE IDCONTACORRENTE = ?")) {
+            stmt.setInt(1, numeroConta);
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException("Os detalhes da conta não foram excluídos.");
+            }
+        }
     }
 
     @Override

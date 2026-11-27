@@ -33,23 +33,33 @@ public class PanelExtrato extends JFrame {
     private transient List<Transacao> transacoes =
             new ArrayList<>();
 
+    /** Tabela de dados exibida ao usuário. */
     private JTable tabela;
+    /** Modelo que fornece os dados exibidos na tabela. */
     private DefaultTableModel modelo;
 
+    /** Rótulo de recebido. */
     private JLabel labelRecebido;
+    /** Rótulo de enviado. */
     private JLabel labelEnviado;
+    /** Rótulo de status. */
     private JLabel labelStatus;
 
+    /** Seletor do filtro aplicado ao histórico. */
     private JComboBox<String> filtro;
 
+    /** Botão de atualizar. */
     private JButton btnAtualizar;
 
+    /** Indica que uma operação em segundo plano está em andamento. */
     private boolean carregando;
 
+    /** Formatador utilizado na exibição de valores monetários. */
     private final NumberFormat formatoMoeda =
             NumberFormat.getCurrencyInstance(
                     Locale.forLanguageTag("pt-BR"));
 
+    /** Formatador utilizado na exibição de datas. */
     private final DateTimeFormatter formatoData =
             DateTimeFormatter.ofPattern(
                     "dd/MM/yyyy HH:mm:ss");

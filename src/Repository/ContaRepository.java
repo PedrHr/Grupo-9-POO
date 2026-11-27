@@ -10,7 +10,8 @@ public interface ContaRepository {
      * Cadastra uma conta e seus detalhes específicos.
      *
      * @param conta conta que será cadastrada
-     * @throws IllegalArgumentException se a conta for nula ou não tiver uma estratégia registrada
+     * @throws NullPointerException se a conta for nula
+     * @throws IllegalArgumentException se os identificadores forem inválidos ou não houver estratégia registrada
      * @throws RepositoryException se a persistência falhar
      */
     void inserirConta(Conta conta);
@@ -19,7 +20,8 @@ public interface ContaRepository {
      * Persiste o estado atualizado de uma conta, incluindo seus detalhes específicos.
      *
      * @param conta conta atualizada
-     * @throws IllegalArgumentException se a conta for nula ou não tiver uma estratégia registrada
+     * @throws NullPointerException se a conta for nula
+     * @throws IllegalArgumentException se os identificadores forem inválidos ou não houver estratégia registrada
      * @throws RepositoryException se a atualização falhar
      */
     void atualizarConta(Conta conta);
@@ -29,7 +31,8 @@ public interface ContaRepository {
      *
      * @param cliente proprietário da conta
      * @return conta encontrada ou null quando o cliente ainda não possui conta
-     * @throws IllegalArgumentException se o cliente for nulo ou não tiver identificador válido
+     * @throws NullPointerException se o cliente for nulo
+     * @throws IllegalArgumentException se o cliente não tiver identificador válido
      * @throws RepositoryException se a consulta falhar ou os dados persistidos forem inconsistentes
      */
     Conta buscarConta(Cliente cliente);
