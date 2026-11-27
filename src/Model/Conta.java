@@ -47,53 +47,19 @@ public abstract class Conta {
         this.cliente = Objects.requireNonNull(cliente, "O cliente da conta é obrigatório.");
     }
 
-    /**
-     * Identificador aberto de modalidade, independente de um conjunto fechado de constantes.
-     * @param name código persistido da modalidade
-     */
-    public record TipoConta(String name) {
-        /** Identificador persistido da conta corrente. */
-        public static final TipoConta CORRENTE = new TipoConta("CORRENTE");
-        /** Identificador persistido da conta poupança. */
-        public static final TipoConta POUPANCA = new TipoConta("POUPANCA");
-
-        /**
-         * Cria um identificador estável para persistência e registro de extensões.
-         * @param name código em maiúsculas, com até 40 caracteres ASCII
-         * @throws IllegalArgumentException se o código for inválido
-         */
-        public TipoConta {
-            if (name == null || !name.matches("[A-Z][A-Z0-9_]{0,39}")) {
-                throw new IllegalArgumentException("Código de modalidade inválido.");
-            }
-        }
-
-        /**
-         * Reconstrói um identificador a partir de seu código persistido.
-         * @param codigo código da modalidade
-         * @return identificador de modalidade, comparável por valor
-         * @throws IllegalArgumentException se o código for inválido
-         */
-        public static TipoConta valueOf(String codigo) {
-            return new TipoConta(codigo);
-        }
-
-        /**
-         * Apresenta o nome legível da modalidade; códigos novos não exigem alteração desta classe.
-         * @return nome legível
-         */
-        public String rotulo() {
-            if (equals(POUPANCA)) return "Poupança";
-            String texto = name.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
-            return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
-        }
+    /** Modalidades de conta reconhecidas pelo domínio e pelo esquema de persistência. */
+    public enum TipoConta {
+        /** Conta corrente, com limite de crédito e chave de transação. */
+        CORRENTE,
+        /** Conta poupança, com taxa de rendimento. */
+        POUPANCA
     }
 
     /**
      * Retorna modalidade da conta.
      * @return modalidade da conta
      */
-    public final TipoConta getTipoConta() {
+    public TipoConta getTipoConta() {
         return tipoConta;
     }
 
@@ -101,7 +67,7 @@ public abstract class Conta {
      * Retorna número da conta, ou zero antes da persistência.
      * @return número da conta, ou zero antes da persistência
      */
-    public final int getNumeroConta() {
+    public int getNumeroConta() {
         return numeroConta;
     }
 
@@ -110,7 +76,7 @@ public abstract class Conta {
      * @param numeroConta número da conta
      * @throws IllegalArgumentException se o identificador não for positivo
      */
-    public final void setNumeroConta(int numeroConta) {
+    public void setNumeroConta(int numeroConta) {
         if (numeroConta <= 0) {
             throw new IllegalArgumentException("O número da conta deve ser positivo.");
         }
@@ -121,7 +87,7 @@ public abstract class Conta {
      * Retorna saldo atual da conta.
      * @return saldo atual da conta
      */
-    public final double getSaldoAtual() {
+    public double getSaldoAtual() {
         return saldoAtual;
     }
 
@@ -129,16 +95,9 @@ public abstract class Conta {
      * Retorna identificador do cliente, ou zero antes da persistência.
      * @return identificador do cliente, ou zero antes da persistência
      */
-    public final int getIdCliente() {
+    public int getIdCliente() {
         return cliente.getIdCliente();
     }
-
-    /**
-     * Verifica se esta conta pertence à mesma instância de cliente do cadastro.
-     * @param titular cliente esperado
-     * @return true se o titular for o objeto recebido
-     */
-    public final boolean pertenceA(Cliente titular) { return cliente == titular; }
 
     /**
      * Captura o estado mutável antes de uma operação que ainda será persistida.
@@ -199,36 +158,14 @@ public abstract class Conta {
      * @param valorDeposito valor monetário do depósito
      * @return mensagem padronizada de sucesso ou de valor inválido
      */
-    public final String depositarValor(double valorDeposito) {
-        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0) {
+    public String depositarValor(double valorDeposito) {
+        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0
+                || !Double.isFinite(saldoAtual + valorDeposito)) {
             return MENSAGEM_DEPOSITO_INVALIDO;
         }
-        Estado anterior = capturarEstado();
-        try {
-            if (efetuarDeposito(valorDeposito)) return MENSAGEM_DEPOSITO_SUCESSO;
-        } catch (RuntimeException erro) {
-            restaurarAposFalha(anterior, erro);
-            throw erro;
-        }
-        restaurarEstado(anterior);
-        return MENSAGEM_DEPOSITO_INVALIDO;
-    }
 
-    /**
-     * Ponto de extensão do depósito. Recebe apenas valores positivos e finitos.
-     * Subclasses devem usar as operações protegidas pelo domínio e capturar todos os detalhes mutáveis em um instantâneo independente.
-     * @param valor valor validado
-     * @return true se a modalidade aceitar e efetuar o depósito; false se rejeitar
-     */
-    protected boolean efetuarDeposito(double valor) {
-        if (!Double.isFinite(saldoAtual + valor)) return false;
-        aumentarSaldo(valor);
-        return true;
-    }
-
-    private void restaurarAposFalha(Estado anterior, RuntimeException erro) {
-        try { restaurarEstado(anterior); }
-        catch (RuntimeException restauracao) { erro.addSuppressed(restauracao); }
+        aumentarSaldo(valorDeposito);
+        return MENSAGEM_DEPOSITO_SUCESSO;
     }
 
     /**
@@ -237,7 +174,7 @@ public abstract class Conta {
      * @param valorDeposito valor monetário do depósito
      * @throws IllegalArgumentException se a taxa, o depósito ou o saldo resultante forem inválidos
      */
-    public final void aplicarTaxa(double taxaRendimento, double valorDeposito) {
+    public void aplicarTaxa(double taxaRendimento, double valorDeposito) {
         double novoSaldo = saldoAtual + valorDeposito + saldoAtual * taxaRendimento;
         if (!Double.isFinite(taxaRendimento) || taxaRendimento < 0
                 || !Double.isFinite(valorDeposito) || valorDeposito <= 0
@@ -252,37 +189,23 @@ public abstract class Conta {
      * @param valorSacar valor monetário do saque
      * @return mensagem de sucesso, valor inválido ou recursos insuficientes
      */
-    public final String sacarValor(double valorSacar) {
+    public String sacarValor(double valorSacar) {
         if (!Double.isFinite(valorSacar) || valorSacar <= 0) {
             return MENSAGEM_SAQUE_INVALIDO;
         }
-        Estado anterior = capturarEstado();
-        try {
-            if (efetuarSaque(valorSacar)) return MENSAGEM_SAQUE_SUCESSO;
-        } catch (RuntimeException erro) {
-            restaurarAposFalha(anterior, erro);
-            throw erro;
+        if (saldoAtual < valorSacar) {
+            return MENSAGEM_SALDO_INSUFICIENTE;
         }
-        restaurarEstado(anterior);
-        return MENSAGEM_SALDO_INSUFICIENTE;
-    }
 
-    /**
-     * Ponto de extensão do saque. Recebe apenas valores positivos e finitos.
-     * @param valor valor validado
-     * @return true se a modalidade efetuar o saque; false se não houver recursos suficientes
-     */
-    protected boolean efetuarSaque(double valor) {
-        if (saldoAtual < valor) return false;
-        diminuirSaldo(valor);
-        return true;
+        diminuirSaldo(valorSacar);
+        return MENSAGEM_SAQUE_SUCESSO;
     }
 
     /**
      * Subtrai o valor positivo somente se houver saldo suficiente; caso contrário, mantém o saldo.
      * @param valorSacar valor monetário do saque
      */
-    public final void diminuirSaldo(double valorSacar) {
+    public void diminuirSaldo(double valorSacar) {
         if (saldoAtual >= valorSacar && valorSacar > 0) {
             this.saldoAtual -= valorSacar;
         }
@@ -292,7 +215,7 @@ public abstract class Conta {
      * Acrescenta um valor positivo e finito ao saldo; ignora valores inválidos.
      * @param valorDeposito valor monetário do depósito
      */
-    public final void aumentarSaldo(double valorDeposito) {
+    public void aumentarSaldo(double valorDeposito) {
         if (Double.isFinite(valorDeposito) && valorDeposito > 0
                 && Double.isFinite(saldoAtual + valorDeposito)) {
             this.saldoAtual += valorDeposito;

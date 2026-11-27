@@ -156,11 +156,4 @@ public final class ClienteAdminController {
         );
     }
 
-    /**
-     * Consulta as modalidades cadastráveis, sem consultar o banco.
-     * @return modalidades registradas
-     */
-    public java.util.List<Conta.TipoConta> modalidadesDisponiveis() {
-        return service.modalidadesDisponiveis();
-    }
 }

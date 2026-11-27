@@ -17,20 +17,13 @@ public class ContaPoupancaDetalheDAO implements ContaDetalheDAO {
 
 
     @Override
-    public Conta.TipoConta tipoConta() { return Conta.TipoConta.POUPANCA; }
+    public boolean atende(Conta conta) {
+        return conta instanceof ContaPoupanca;
+    }
 
     @Override
-    public Class<? extends Conta> classeConta() { return ContaPoupanca.class; }
-
-    @Override
-    public void excluir(Connection conexao, int numeroConta) throws SQLException {
-        try (PreparedStatement stmt = conexao.prepareStatement(
-                "DELETE FROM CONTAPOUPANCA WHERE IDCONTAPOUPANCA = ?")) {
-            stmt.setInt(1, numeroConta);
-            if (stmt.executeUpdate() != 1) {
-                throw new SQLException("Os detalhes da conta não foram excluídos.");
-            }
-        }
+    public boolean atendeTipoConta(Conta.TipoConta tipoConta) {
+        return tipoConta == Conta.TipoConta.POUPANCA;
     }
 
     @Override

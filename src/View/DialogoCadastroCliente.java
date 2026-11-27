@@ -45,8 +45,10 @@ public final class DialogoCadastroCliente extends JDialog {
     /** Campo de entrada de confirmacao. */
     private JPasswordField campoConfirmacao;
 
-    /** Componente de seleção das modalidades registradas. */
-    private SeletorModalidadeConta seletorModalidade;
+    /** Opção de seleção de corrente. */
+    private JRadioButton radioCorrente;
+    /** Opção de seleção de poupanca. */
+    private JRadioButton radioPoupanca;
 
     /** Botão de cadastrar. */
     private JButton btnCadastrar;
@@ -289,12 +291,105 @@ public final class DialogoCadastroCliente extends JDialog {
         return painel;
     }
 
-    // Cria opções a partir das modalidades registradas.
+    // Cria as opções de modalidade da conta.
     private JPanel criarTiposConta() {
-        JPanel painel = FormularioVisual.criarSecao("03 — MODALIDADE DA CONTA");
-        seletorModalidade = new SeletorModalidadeConta(controller.modalidadesDisponiveis());
-        seletorModalidade.setAlignmentX(Component.LEFT_ALIGNMENT);
-        painel.add(seletorModalidade);
+
+        JPanel painel =
+                FormularioVisual.criarSecao("03 — MODALIDADE DA CONTA");
+
+        radioCorrente = new JRadioButton(
+                "Conta corrente", true);
+
+        radioPoupanca = new JRadioButton(
+                "Conta poupança");
+
+        ButtonGroup grupo = new ButtonGroup();
+
+        grupo.add(radioCorrente);
+        grupo.add(radioPoupanca);
+
+        JPanel opcoes = new JPanel(
+                new GridLayout(1, 2, 12, 0));
+
+        opcoes.setOpaque(false);
+
+        opcoes.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        opcoes.add(
+                criarOpcaoConta(
+                        radioCorrente,
+                        "Movimentações bancárias"));
+
+        opcoes.add(
+                criarOpcaoConta(
+                        radioPoupanca,
+                        "Economia e rendimento"));
+
+        painel.add(opcoes);
+
+        return painel;
+    }
+
+    // Cria um cartão de seleção de conta.
+    private JPanel criarOpcaoConta(
+            JRadioButton radio,
+            String descricao
+    ) {
+        JPanel painel = new JPanel();
+
+        painel.setLayout(
+                new BoxLayout(
+                        painel, BoxLayout.Y_AXIS));
+
+        painel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                TemaVisual.BORDA),
+                        BorderFactory.createEmptyBorder(
+                                10, 10, 10, 10)
+                ));
+
+        radio.setFont(TemaVisual.FONTE_BOTAO);
+
+        radio.setForeground(TemaVisual.TEXTO);
+
+        radio.setOpaque(false);
+
+        radio.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        JLabel texto = new JLabel(descricao);
+
+        texto.setFont(
+                new Font("SansSerif", Font.PLAIN, 12));
+
+        texto.setForeground(
+                TemaVisual.TEXTO_SECUNDARIO);
+
+        texto.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
+
+        painel.add(radio);
+
+        painel.add(Box.createVerticalStrut(5));
+
+        painel.add(texto);
+
+        Runnable atualizarSelecao = () -> {
+
+            painel.setBackground(
+                    radio.isSelected()
+                            ? new Color(239, 246, 255)
+                            : TemaVisual.BRANCO
+            );
+        };
+
+        radio.addItemListener(
+                e -> atualizarSelecao.run());
+
+        atualizarSelecao.run();
+
         return painel;
     }
 
@@ -446,7 +541,10 @@ public final class DialogoCadastroCliente extends JDialog {
                 return;
             }
 
-            Conta.TipoConta tipoConta = seletorModalidade.selecionada();
+            Conta.TipoConta tipoConta =
+                    radioCorrente.isSelected()
+                            ? Conta.TipoConta.CORRENTE
+                            : Conta.TipoConta.POUPANCA;
 
             executarCadastro(
                     nome,
@@ -605,7 +703,8 @@ public final class DialogoCadastroCliente extends JDialog {
         campoSenha.setEnabled(!estado);
         campoConfirmacao.setEnabled(!estado);
 
-        seletorModalidade.setEnabled(!estado);
+        radioCorrente.setEnabled(!estado);
+        radioPoupanca.setEnabled(!estado);
 
         btnCadastrar.setEnabled(!estado);
         btnCancelar.setEnabled(!estado);

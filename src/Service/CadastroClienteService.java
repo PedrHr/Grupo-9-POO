@@ -8,8 +8,6 @@ import Repository.RepositoryException;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.List;
-import java.util.Comparator;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -28,15 +26,6 @@ public final class CadastroClienteService {
             Map<Conta.TipoConta, Function<Cliente, Conta>> modalidades) {
         this.repository = Objects.requireNonNull(repository);
         this.modalidades = Map.copyOf(modalidades);
-        if (this.modalidades.isEmpty()) throw new IllegalArgumentException("Nenhuma modalidade registrada.");
-    }
-
-    /**
-     * Lista as modalidades registradas, em ordem estável de código.
-     * @return lista imutável de modalidades disponíveis
-     */
-    public List<Conta.TipoConta> modalidadesDisponiveis() {
-        return modalidades.keySet().stream().sorted(Comparator.comparing(Conta.TipoConta::name)).toList();
     }
 
     /**
@@ -62,9 +51,6 @@ public final class CadastroClienteService {
         }
         Cliente cliente = new Cliente(dados.nome(), dados.cpf(), dados.endereco(), dados.email(), senha);
         Conta conta = modalidades.get(tipoConta).apply(cliente);
-        if (conta == null || !tipoConta.equals(conta.getTipoConta()) || !conta.pertenceA(cliente)) {
-            throw new IllegalStateException("A fábrica retornou uma conta incompatível com o cadastro.");
-        }
         return repository.cadastrarCliente(cliente, conta);
     }
 

@@ -1,5 +1,7 @@
 package ModelDAO;
 
+import Repository.ContaCorrenteRepository;
+
 import java.util.List;
 
 /** Centraliza a montagem da implementação de persistência das contas. */
@@ -10,10 +12,13 @@ public final class ContaDAOFactory {
 
     /**
      * Monta o repositório de contas com as estratégias de persistência das modalidades suportadas.
-     * @param persistencias estratégias registradas no ponto de composição
-     * @return repositório configurado para as modalidades fornecidas
+     * @return repositório configurado para contas correntes e poupanças
      */
-    public static ContaDAO criar(List<ContaDetalheDAO> persistencias) {
+    public static ContaCorrenteRepository criar() {
+        List<ContaDetalheDAO> persistencias = List.of(
+                new ContaCorrenteDetalheDAO(),
+                new ContaPoupancaDetalheDAO()
+        );
         return new ContaDAO(persistencias);
     }
 }

@@ -45,8 +45,10 @@ public class PanelRegistro extends JFrame {
     /** Aviso de validação de senha. */
     private JLabel erroSenha;
 
-    /** Componente de seleção das modalidades registradas. */
-    private SeletorModalidadeConta seletorModalidade;
+    /** Opção de seleção de corrente. */
+    private JRadioButton radioCorrente;
+    /** Opção de seleção de poupanca. */
+    private JRadioButton radioPoupanca;
 
     /** Botão de cadastrar. */
     private JButton btnCadastrar;
@@ -369,10 +371,69 @@ public class PanelRegistro extends JFrame {
         return painel;
     }
 
-    // Cria opções a partir das modalidades registradas.
+    // Cria as opções de conta bancária.
     private JPanel criarPainelTipoConta() {
-        seletorModalidade = new SeletorModalidadeConta(clienteController.modalidadesDisponiveis());
-        return seletorModalidade;
+        JPanel painel = new JPanel(new GridLayout(1, 2, 12, 0));
+        painel.setOpaque(false);
+
+        radioCorrente = new JRadioButton(
+                "Conta corrente", true);
+
+        radioPoupanca = new JRadioButton(
+                "Conta poupança");
+
+        ButtonGroup grupoConta = new ButtonGroup();
+
+        grupoConta.add(radioCorrente);
+        grupoConta.add(radioPoupanca);
+
+        estilizarOpcaoConta(radioCorrente);
+        estilizarOpcaoConta(radioPoupanca);
+
+        radioCorrente.addItemListener(
+                e -> atualizarOpcoesConta());
+
+        radioPoupanca.addItemListener(
+                e -> atualizarOpcoesConta());
+
+        painel.add(radioCorrente);
+        painel.add(radioPoupanca);
+
+        atualizarOpcoesConta();
+
+        return painel;
+    }
+
+    // Padroniza a aparência das opções de conta.
+    private void estilizarOpcaoConta(JRadioButton radio) {
+        radio.setFont(TemaVisual.FONTE_PADRAO);
+        radio.setForeground(TemaVisual.TEXTO);
+        radio.setOpaque(true);
+        radio.setBorderPainted(true);
+        radio.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    // Atualiza o destaque da opção selecionada.
+    private void atualizarOpcoesConta() {
+        atualizarEstiloRadio(radioCorrente);
+        atualizarEstiloRadio(radioPoupanca);
+    }
+
+    private void atualizarEstiloRadio(JRadioButton radio) {
+        boolean selecionado = radio.isSelected();
+
+        radio.setBackground(selecionado
+                ? new Color(239, 246, 255)
+                : TemaVisual.BRANCO);
+
+        radio.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                selecionado
+                                        ? TemaVisual.PRIMARIA
+                                        : TemaVisual.BORDA),
+                        BorderFactory.createEmptyBorder(
+                                12, 12, 12, 12)));
     }
 
     // Cria o título e a linha divisória de uma seção.
@@ -546,7 +607,7 @@ public class PanelRegistro extends JFrame {
             return;
         }
 
-        Conta.TipoConta tipoConta = seletorModalidade.selecionada();
+        boolean contaCorrente = radioCorrente.isSelected();
 
         definirCarregamento(true);
 
@@ -555,8 +616,7 @@ public class PanelRegistro extends JFrame {
 
                     @Override
                     protected Void doInBackground() {
-                        clienteController.cadastrarCliente(nomeCliente, cpfCliente, enderecoCliente,
-                                emailCliente, senhaCliente, tipoConta);
+                        clienteController.cadastrarCliente(nomeCliente, cpfCliente, enderecoCliente, emailCliente, senhaCliente, contaCorrente ? Conta.TipoConta.CORRENTE : Conta.TipoConta.POUPANCA);
 
                         return null;
                     }
@@ -589,10 +649,8 @@ public class PanelRegistro extends JFrame {
                         } catch (ExecutionException ex) {
                             Throwable causa = ex.getCause();
 
-                            RuntimeException erro =
-                                    causa instanceof RuntimeException
-                                            ? (RuntimeException) causa
-                                            : new RuntimeException(causa);
+                            RuntimeException erro = causa instanceof RuntimeException ? (RuntimeException) causa
+                                    : new RuntimeException(causa);
 
                             impedirNovaTentativa = (erro instanceof RepositoryException
                                     && ((RepositoryException) erro)
@@ -630,7 +688,8 @@ public class PanelRegistro extends JFrame {
         email.setEnabled(!carregando);
         senha.setEnabled(!carregando);
 
-        seletorModalidade.setEnabled(!carregando);
+        radioCorrente.setEnabled(!carregando);
+        radioPoupanca.setEnabled(!carregando);
 
         btnMostrar.setEnabled(!carregando);
         btnCadastrar.setEnabled(!carregando);

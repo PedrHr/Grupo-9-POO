@@ -49,12 +49,13 @@ public class ContaPoupanca extends Conta {
      * {@inheritDoc} Acrescenta o rendimento da taxa sobre o saldo anterior ao valor depositado.
      */
     @Override
-    protected boolean efetuarDeposito(double valorDeposito) {
-        if (!Double.isFinite(getSaldoAtual() + valorDeposito + getSaldoAtual() * taxaRendimento)) {
-            return false;
+    public String depositarValor(double valorDeposito) {
+        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0
+                || !Double.isFinite(getSaldoAtual() + valorDeposito + getSaldoAtual() * taxaRendimento)) {
+            return MENSAGEM_DEPOSITO_INVALIDO;
         }
 
         aplicarTaxa(taxaRendimento, valorDeposito);
-        return true;
+        return MENSAGEM_DEPOSITO_SUCESSO;
     }
 }

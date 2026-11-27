@@ -7,7 +7,6 @@ import Repository.RepositoryException;
 import Model.Cliente;
 import Model.Conta;
 import Model.ResultadoExclusaoCliente;
-import Model.PoliticaExclusaoConta;
 import java.math.BigDecimal;
 
 import java.sql.Connection;
@@ -62,6 +61,14 @@ public final class ClienteAdminDAO
                     + "WHERE contaOrigem = ? OR contaDestino = ? "
                     + "LIMIT 1 FOR UPDATE";
 
+    private static final String SQL_EXCLUIR_CORRENTE =
+            "DELETE FROM contaCorrente "
+                    + "WHERE idContaCorrente = ?";
+
+    private static final String SQL_EXCLUIR_POUPANCA =
+            "DELETE FROM contaPoupanca "
+                    + "WHERE idContaPoupanca = ?";
+
     private static final String SQL_EXCLUIR_CONTA =
             "DELETE FROM Conta WHERE numeroConta = ?";
 
@@ -70,6 +77,18 @@ public final class ClienteAdminDAO
 
 
     private final ContaDAO contaDAO;
+
+    /**
+     * Inicializa o DAO com as estratégias
+     * de persistência das contas bancárias.
+     */
+    public ClienteAdminDAO() {
+
+        this(new ContaDAO(List.of(
+                new ContaCorrenteDetalheDAO(),
+                new ContaPoupancaDetalheDAO()
+        )));
+    }
 
     /**
      * Inicializa o DAO com uma implementação
@@ -581,12 +600,21 @@ public final class ClienteAdminDAO
                             + "o saldo da conta.");
         }
 
-        ResultadoExclusaoCliente permissao = PoliticaExclusaoConta.avaliar(saldo, false);
-        if (permissao != ResultadoExclusaoCliente.EXCLUIDO) return permissao;
-        permissao = PoliticaExclusaoConta.avaliar(saldo, possuiTransacoes(conexao, numeroConta));
-        if (permissao != ResultadoExclusaoCliente.EXCLUIDO) return permissao;
+        if (saldo.compareTo(BigDecimal.ZERO) != 0) {
 
-        contaDAO.excluirDetalhesComConexao(conexao, numeroConta, Conta.TipoConta.valueOf(tipoConta));
+            return ResultadoExclusaoCliente.POSSUI_SALDO;
+        }
+
+        if (possuiTransacoes(conexao, numeroConta)) {
+
+            return ResultadoExclusaoCliente.POSSUI_TRANSACOES;
+        }
+
+        excluirDetalhesConta(
+                conexao,
+                numeroConta,
+                tipoConta
+        );
 
         executarDelete(
                 conexao,
@@ -615,6 +643,36 @@ public final class ClienteAdminDAO
 
                 return resultado.next();
             }
+        }
+    }
+
+    // Exclui os detalhes conforme a modalidade da conta.
+    private void excluirDetalhesConta(
+            Connection conexao,
+            int numeroConta,
+            String tipoConta
+    ) throws SQLException {
+
+        if ("CORRENTE".equals(tipoConta)) {
+
+            executarDelete(
+                    conexao,
+                    SQL_EXCLUIR_CORRENTE,
+                    numeroConta
+            );
+
+        } else if ("POUPANCA".equals(tipoConta)) {
+
+            executarDelete(
+                    conexao,
+                    SQL_EXCLUIR_POUPANCA,
+                    numeroConta
+            );
+
+        } else {
+
+            throw new SQLException(
+                    "Tipo de conta não reconhecido.");
         }
     }
 

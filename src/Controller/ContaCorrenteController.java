@@ -4,7 +4,7 @@ import Model.Cliente;
 import Model.Conta;
 import Model.ContaCorrente;
 import Repository.ContaCorrenteRepository;
-import Service.ChaveTransacaoService;
+import Repository.RepositoryException;
 import Service.MovimentacaoContaService;
 
 import java.util.Objects;
@@ -12,7 +12,8 @@ import java.util.Objects;
 /** Encaminha as solicitações de conta corrente aos casos de uso e repositórios. */
 public class ContaCorrenteController {
 
-    private final ChaveTransacaoService chaveTransacaoService;
+    private static final String MENSAGEM_CHAVE_ATUALIZADA =
+            "Você definiu sua nova chave de transação com sucesso!";
 
     private final ContaCorrenteRepository contaRepository;
     private final MovimentacaoContaService movimentacaoContaService;
@@ -21,11 +22,12 @@ public class ContaCorrenteController {
      * Inicializa o controller de conta corrente com o repositório e o caso de uso de movimentações.
      * @param contaRepository repositório para persistência e consulta das contas
      * @param movimentacaoContaService caso de uso de depósito e saque
-     * @param chaveTransacaoService caso de uso de geração de chave
      * @throws NullPointerException se um argumento obrigatório for nulo
      */
-    public ContaCorrenteController(ContaCorrenteRepository contaRepository, MovimentacaoContaService movimentacaoContaService, ChaveTransacaoService chaveTransacaoService) {
-        this.chaveTransacaoService = Objects.requireNonNull(chaveTransacaoService);
+    public ContaCorrenteController(
+            ContaCorrenteRepository contaRepository,
+            MovimentacaoContaService movimentacaoContaService
+    ) {
         this.contaRepository = Objects.requireNonNull(
                 contaRepository, "O repositório de contas correntes é obrigatório.");
         this.movimentacaoContaService = Objects.requireNonNull(
@@ -70,7 +72,21 @@ public class ContaCorrenteController {
      * @throws Repository.RepositoryException se ocorrer falha de persistência
      */
     public String adicionarChaveTransacao(ContaCorrente contaCorrente) {
-        return chaveTransacaoService.adicionarChaveTransacao(contaCorrente);
+        Objects.requireNonNull(contaCorrente, "A conta corrente é obrigatória.");
+
+        long chaveAnterior = contaCorrente.getChaveTransacao();
+        contaCorrente.gerarChaveTransacao();
+
+        try {
+            contaRepository.adicionarChaveTransacao(contaCorrente);
+            return MENSAGEM_CHAVE_ATUALIZADA;
+        } catch (RuntimeException erroAtualizacao) {
+            if (!(erroAtualizacao instanceof RepositoryException erroRepositorio)
+                    || !erroRepositorio.isResultadoIndeterminado()) {
+                contaCorrente.setChaveTransacao(chaveAnterior);
+            }
+            throw erroAtualizacao;
+        }
     }
 
     /**

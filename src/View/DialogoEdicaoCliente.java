@@ -271,11 +271,14 @@ public final class DialogoEdicaoCliente extends JDialog {
             return "Sem conta";
         }
 
-        try {
-            return Model.Conta.TipoConta.valueOf(tipo).rotulo();
-        } catch (IllegalArgumentException e) {
-            return "Não identificado";
-        }
+        return switch (tipo) {
+
+            case "CORRENTE" -> "Corrente";
+
+            case "POUPANCA" -> "Poupança";
+
+            default -> "Não identificada";
+        };
     }
 
     // Cria os campos de dados pessoais.

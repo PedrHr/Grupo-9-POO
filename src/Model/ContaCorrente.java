@@ -92,33 +92,37 @@ public class ContaCorrente extends Conta {
      * {@inheritDoc} Utiliza primeiro o saldo e, se necessário, o limite de crédito.
      */
     @Override
-    protected boolean efetuarSaque(double valorSacar) {
+    public String sacarValor(double valorSacar) {
+        if (!Double.isFinite(valorSacar) || valorSacar <= 0) {
+            return MENSAGEM_SAQUE_INVALIDO;
+        }
 
         if (getSaldoAtual() >= valorSacar) {
             diminuirSaldo(valorSacar);
-        } else if (limiteCredito >= valorSacar - getSaldoAtual()) {
+        } else if (getSaldoAtual() + limiteCredito >= valorSacar) {
             double creditoUtilizado = valorSacar - getSaldoAtual();
             limiteCredito -= creditoUtilizado;
             diminuirSaldo(getSaldoAtual());
         } else {
-            return false;
+            return MENSAGEM_SALDO_INSUFICIENTE;
         }
 
-        return true;
+        return MENSAGEM_SAQUE_SUCESSO;
     }
 
     /**
      * {@inheritDoc} Aumenta também o limite de crédito em 50% do depósito.
      */
     @Override
-    protected boolean efetuarDeposito(double valorDeposito) {
-        if (!Double.isFinite(getSaldoAtual() + valorDeposito)
+    public String depositarValor(double valorDeposito) {
+        if (!Double.isFinite(valorDeposito) || valorDeposito <= 0
+                || !Double.isFinite(getSaldoAtual() + valorDeposito)
                 || !Double.isFinite(limiteCredito + valorDeposito / 2)) {
-            return false;
+            return MENSAGEM_DEPOSITO_INVALIDO;
         }
 
         limiteCredito += valorDeposito / 2;
         aumentarSaldo(valorDeposito);
-        return true;
+        return MENSAGEM_DEPOSITO_SUCESSO;
     }
 }

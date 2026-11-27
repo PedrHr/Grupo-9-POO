@@ -20,6 +20,7 @@ import ModelDAO.TransacaoDAO;
 import Repository.AdministradorRepository;
 import Repository.ClienteAdminRepository;
 import Repository.ClienteRepository;
+import Repository.ContaCorrenteRepository;
 import Repository.ExtratoRepository;
 import Repository.TransferenciaRepository;
 
@@ -27,17 +28,10 @@ import Security.ProtecaoSenha;
 
 import Service.AdministradorService;
 import Service.CadastroClienteService;
+import Model.Conta;
 import Model.ContaCorrente;
 import Model.ContaPoupanca;
-import java.util.List;
-import java.util.stream.Collectors;
-import ModelDAO.ContaDAO;
-import ModelDAO.ContaCorrenteDetalheDAO;
-import ModelDAO.ContaPoupancaDetalheDAO;
-import View.PanelConta;
-import View.PanelPoupanca;
-import View.RoteadorConta;
-import Service.ChaveTransacaoService;
+import java.util.Map;
 import Service.ClienteAdminService;
 import Service.MovimentacaoContaService;
 import Service.TransferenciaService;
@@ -77,15 +71,8 @@ public final class BancoApplication {
         ClienteRepository clienteRepository =
                 new ClienteDAO();
 
-        // Único registro de modalidades. Novos módulos não alteram os casos de uso.
-        List<ModuloConta> modulos = List.of(new ModuloConta(new ContaCorrenteDetalheDAO(), ContaCorrente::new,
-                        contexto -> (cliente, conta) -> PanelConta.exibir(cliente, (ContaCorrente) conta,
-                                contexto.correntes(), contexto.transacoes())),
-                new ModuloConta(new ContaPoupancaDetalheDAO(), ContaPoupanca::new,
-                        contexto -> (cliente, conta) -> PanelPoupanca.exibir(cliente, (ContaPoupanca) conta,
-                                contexto.poupancas())));
-        ContaDAO contaRepository = ContaDAOFactory.criar(
-                modulos.stream().map(ModuloConta::persistencia).toList());
+        ContaCorrenteRepository contaRepository =
+                ContaDAOFactory.criar();
 
         TransferenciaRepository transferenciaRepository =
                 new TransacaoDAO();
@@ -98,7 +85,7 @@ public final class BancoApplication {
                 new AdministradorDAO();
 
         ClienteAdminRepository clienteAdminRepository =
-                new ClienteAdminDAO(contaRepository);
+                new ClienteAdminDAO();
 
         // Proteção das senhas administrativas.
         ProtecaoSenha protecaoSenha =
@@ -121,8 +108,9 @@ public final class BancoApplication {
                 );
 
         CadastroClienteService cadastroClienteService = new CadastroClienteService(
-                clienteAdminRepository, modulos.stream().collect(Collectors.toUnmodifiableMap(
-                        ModuloConta::tipoConta, ModuloConta::fabrica)));
+                clienteAdminRepository, Map.of(
+                        Conta.TipoConta.CORRENTE, ContaCorrente::new,
+                        Conta.TipoConta.POUPANCA, ContaPoupanca::new));
 
         ClienteAdminService clienteAdminService =
                 new ClienteAdminService(
@@ -132,9 +120,14 @@ public final class BancoApplication {
                 );
 
         // Controllers bancários.
-        ClienteController clientes = new ClienteController(clienteRepository, cadastroClienteService);
+        ClienteController clientes =
+                new ClienteController(
+                        clienteRepository, cadastroClienteService);
 
-        ContaCorrenteController contasCorrentes = new ContaCorrenteController(contaRepository, movimentacaoContas, new ChaveTransacaoService(contaRepository)
+        ContaCorrenteController contasCorrentes =
+                new ContaCorrenteController(
+                        contaRepository,
+                        movimentacaoContas
                 );
 
         ContaPoupancaController contasPoupanca =
@@ -158,16 +151,12 @@ public final class BancoApplication {
                 new ClienteAdminController(
                         clienteAdminService);
 
-        ContextoConta contexto = new ContextoConta(contaRepository, movimentacaoContas,
-                contasCorrentes, contasPoupanca, transacoes);
-        RoteadorConta roteador = new RoteadorConta(modulos.stream().collect(Collectors.toUnmodifiableMap(
-                ModuloConta::tipoConta, modulo -> modulo.apresentacao().apply(contexto))));
-
         // Inicialização da interface gráfica.
         new PanelLogin(
                 clientes,
-                contaRepository,
-                roteador,
+                contasCorrentes,
+                contasPoupanca,
+                transacoes,
                 administradores,
                 gerenciamentoClientes
         );

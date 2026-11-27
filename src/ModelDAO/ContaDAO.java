@@ -12,8 +12,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
 import java.util.Objects;
 
 /** Implementa a persistência dos dados comuns e específicos das contas bancárias. */
@@ -28,25 +26,17 @@ public class ContaDAO implements ContaCorrenteRepository {
     private static final String SQL_BUSCAR_CONTA =
             "SELECT NUMEROCONTA, SALDOATUAL, TIPO FROM CONTA WHERE IDCLIENTE_CLIENTE = ?";
 
-    private final Map<Conta.TipoConta, ContaDetalheDAO> persistenciasDetalhe;
+    private final List<ContaDetalheDAO> persistenciasDetalhe;
 
     /**
      * Configura o DAO com as estratégias de persistência por modalidade.
      * @param persistenciasDetalhe estratégias de persistência dos detalhes das modalidades
      * @throws NullPointerException se um argumento obrigatório for nulo
-     * @throws IllegalArgumentException se a lista de estratégias estiver vazia ou contiver códigos duplicados
+     * @throws IllegalArgumentException se a lista de estratégias estiver vazia
      */
     public ContaDAO(List<ContaDetalheDAO> persistenciasDetalhe) {
         Objects.requireNonNull(persistenciasDetalhe, "A lista de estratégias de conta é obrigatória.");
-        Map<Conta.TipoConta, ContaDetalheDAO> mapa = new HashMap<>();
-        for (ContaDetalheDAO estrategia : persistenciasDetalhe) {
-            Objects.requireNonNull(estrategia);
-            Objects.requireNonNull(estrategia.classeConta());
-            if (mapa.putIfAbsent(Objects.requireNonNull(estrategia.tipoConta()), estrategia) != null) {
-                throw new IllegalArgumentException("Estratégia duplicada para " + estrategia.tipoConta());
-            }
-        }
-        this.persistenciasDetalhe = Map.copyOf(mapa);
+        this.persistenciasDetalhe = List.copyOf(persistenciasDetalhe);
         if (this.persistenciasDetalhe.isEmpty()) {
             throw new IllegalArgumentException("É necessário registrar ao menos uma estratégia de conta.");
         }
@@ -245,9 +235,7 @@ public class ContaDAO implements ContaCorrenteRepository {
             // O ResultSet principal é fechado antes da consulta dos detalhes específicos.
             ContaDetalheDAO persistencia = localizarPersistencia(tipoConta);
             Conta conta = persistencia.buscar(conexao, numeroConta, saldoAtual, cliente);
-            if (conta == null || !tipoConta.equals(conta.getTipoConta())
-                    || !persistencia.classeConta().equals(conta.getClass())
-                    || !conta.pertenceA(cliente) || conta.getNumeroConta() != numeroConta) {
+            if (conta == null) {
                 throw new RepositoryException(
                         "Os dados da conta estão incompletos no banco de dados.",
                         new IllegalStateException("A linha principal da conta existe, mas seus detalhes não foram encontrados.")
@@ -260,27 +248,26 @@ public class ContaDAO implements ContaCorrenteRepository {
     }
 
     private ContaDetalheDAO localizarPersistencia(Conta conta) {
-        ContaDetalheDAO estrategia = localizarPersistencia(conta.getTipoConta());
-        if (!estrategia.classeConta().equals(conta.getClass())) {
-            throw new IllegalArgumentException("Classe incompatível com a modalidade registrada.");
-        }
-        return estrategia;
+        return persistenciasDetalhe.stream()
+                .filter(persistencia -> persistencia.atende(conta))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Não existe estratégia de persistência cadastrada para "
+                                + conta.getClass().getSimpleName() + "."
+                ));
     }
 
     private ContaDetalheDAO localizarPersistencia(Conta.TipoConta tipoConta) {
-        ContaDetalheDAO estrategia = persistenciasDetalhe.get(tipoConta);
-        if (estrategia == null) {
-            throw new IllegalArgumentException("Modalidade sem estratégia registrada: " + tipoConta);
-        }
-        return estrategia;
+        return persistenciasDetalhe.stream()
+                .filter(persistencia -> persistencia.atendeTipoConta(tipoConta))
+                .findFirst()
+                .orElseThrow(() -> new RepositoryException(
+                        "Não existe uma estratégia configurada para a modalidade de conta " + tipoConta + ".",
+                        new IllegalStateException("Modalidade sem implementação de persistência registrada.")
+                ));
     }
 
-    // Usa a mesma estratégia de inserção e consulta para excluir os detalhes.
-    void excluirDetalhesComConexao(Connection conexao, int numeroConta, Conta.TipoConta tipoConta)
-            throws SQLException {
-        localizarPersistencia(tipoConta).excluir(conexao, numeroConta);
-    }
-
+    /** Executa as alterações relacionadas à mesma conta como uma única transação SQL. */
     private <T> T executarEmTransacao(
             Connection conexao,
             String mensagemErro,
