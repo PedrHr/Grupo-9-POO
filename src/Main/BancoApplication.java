@@ -78,8 +78,7 @@ public final class BancoApplication {
                 new ClienteDAO();
 
         // Único registro de modalidades. Novos módulos não alteram os casos de uso.
-        List<ModuloConta> modulos = List.of(
-                new ModuloConta(new ContaCorrenteDetalheDAO(), ContaCorrente::new,
+        List<ModuloConta> modulos = List.of(new ModuloConta(new ContaCorrenteDetalheDAO(), ContaCorrente::new,
                         contexto -> (cliente, conta) -> PanelConta.exibir(cliente, (ContaCorrente) conta,
                                 contexto.correntes(), contexto.transacoes())),
                 new ModuloConta(new ContaPoupancaDetalheDAO(), ContaPoupanca::new,
@@ -133,15 +132,9 @@ public final class BancoApplication {
                 );
 
         // Controllers bancários.
-        ClienteController clientes =
-                new ClienteController(
-                        clienteRepository, cadastroClienteService);
+        ClienteController clientes = new ClienteController(clienteRepository, cadastroClienteService);
 
-        ContaCorrenteController contasCorrentes =
-                new ContaCorrenteController(
-                        contaRepository,
-                        movimentacaoContas,
-                        new ChaveTransacaoService(contaRepository)
+        ContaCorrenteController contasCorrentes = new ContaCorrenteController(contaRepository, movimentacaoContas, new ChaveTransacaoService(contaRepository)
                 );
 
         ContaPoupancaController contasPoupanca =

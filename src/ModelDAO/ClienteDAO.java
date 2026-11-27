@@ -28,9 +28,7 @@ public class ClienteDAO implements ClienteRepository {
     @Override
     public void inserirCliente(Cliente cliente) {
 
-        Objects.requireNonNull(
-                cliente,
-                "O cliente não pode ser nulo.");
+        Objects.requireNonNull(cliente, "O cliente não pode ser nulo.");
 
         boolean cadastroIniciado = false;
 

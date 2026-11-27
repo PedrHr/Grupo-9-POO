@@ -24,11 +24,7 @@ public class ContaCorrenteController {
      * @param chaveTransacaoService caso de uso de geração de chave
      * @throws NullPointerException se um argumento obrigatório for nulo
      */
-    public ContaCorrenteController(
-            ContaCorrenteRepository contaRepository,
-            MovimentacaoContaService movimentacaoContaService,
-            ChaveTransacaoService chaveTransacaoService
-    ) {
+    public ContaCorrenteController(ContaCorrenteRepository contaRepository, MovimentacaoContaService movimentacaoContaService, ChaveTransacaoService chaveTransacaoService) {
         this.chaveTransacaoService = Objects.requireNonNull(chaveTransacaoService);
         this.contaRepository = Objects.requireNonNull(
                 contaRepository, "O repositório de contas correntes é obrigatório.");
