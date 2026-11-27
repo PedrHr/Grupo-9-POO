@@ -164,8 +164,6 @@ apresenta o resultado, sem decidir se existe saldo suficiente.
 
 ## 6. Checklist de Programação Orientada a Objetos — critério 1
 
-Este quadro foi revisado com base no checklist já existente neste README (17 conceitos). O enunciado oficial do Trabalho 1 não acompanha o projeto: sua comparação integral e a confirmação das pendências do professor ainda são necessárias. Os testes abaixo verificam as regras do domínio e os contratos do cadastro, sem conexão com o MySQL ou interface gráfica.
-
 | Conceito | Onde foi utilizado                                                                             |
 |---|------------------------------------------------------------------------------------------------|
 | Classes e Objetos | Classes `Cliente`, `Conta`, `Transacao`, `ContaCorrente` e `ContaPoupanca`, com instanciação de objetos durante a execução |
