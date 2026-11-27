@@ -8,6 +8,9 @@ import Model.Conta;
 import Model.ContaCorrente;
 
 import javax.swing.*;
+import java.util.Objects;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.*;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -23,6 +26,8 @@ public class PanelConta extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private final transient Cliente cliente;
+    private final transient Runnable acaoAoSair;
+    private boolean sessaoEncerrada;
     private final transient ContaCorrenteController contaController;
     private final transient TransacaoController transacaoController;
 
@@ -60,7 +65,8 @@ public class PanelConta extends JFrame {
             Cliente cliente,
             ContaCorrente contaCorrente,
             ContaCorrenteController contaController,
-            TransacaoController transacaoController
+            TransacaoController transacaoController,
+            Runnable acaoAoSair
     ) {
         super("SystemBank | Conta corrente");
 
@@ -68,6 +74,7 @@ public class PanelConta extends JFrame {
         this.contaCorrente = contaCorrente;
         this.contaController = contaController;
         this.transacaoController = transacaoController;
+        this.acaoAoSair = Objects.requireNonNull(acaoAoSair);
 
         configurarJanela();
         montarInterface();
@@ -78,32 +85,43 @@ public class PanelConta extends JFrame {
     }
 
     /**
-     * Exibe o dashboard da conta corrente.
+     * Exibe a interface da conta corrente.
      *
      * @param cliente cliente autenticado
      * @param contaCorrente conta vinculada ao cliente
      * @param contaController controller de conta corrente
      * @param transacaoController controller de transações
+     * @param acaoAoSair ação que reabre a tela de login
      */
     public static void exibir(
             Cliente cliente,
             ContaCorrente contaCorrente,
             ContaCorrenteController contaController,
-            TransacaoController transacaoController
+            TransacaoController transacaoController,
+            Runnable acaoAoSair
     ) {
         new PanelConta(
                 cliente,
                 contaCorrente,
                 contaController,
-                transacaoController
+                transacaoController,
+                acaoAoSair
         );
     }
 
-    // Configura as propriedades da janela.
     private void configurarJanela() {
         setSize(1150, 740);
         setMinimumSize(new Dimension(960, 650));
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                sairSistema();
+            }
+        });
+
         setResizable(true);
     }
 
@@ -134,6 +152,7 @@ public class PanelConta extends JFrame {
 
         menuLateral = new MenuLateral(
                 "MINHA CONTA",
+                "Encerrar sessão",
                 this::sairSistema
         );
 
@@ -635,25 +654,24 @@ public class PanelConta extends JFrame {
                         ? Cursor.WAIT_CURSOR
                         : Cursor.DEFAULT_CURSOR));
 
-        setDefaultCloseOperation(estado
-                ? JFrame.DO_NOTHING_ON_CLOSE
-                : JFrame.EXIT_ON_CLOSE);
     }
-
-    // Solicita confirmação antes de encerrar o sistema.
+    
+    // Solicita confirmação antes de encerrar a sessão.
     private void sairSistema() {
-        if (carregando) {
+        if (carregando || sessaoEncerrada) {
             return;
         }
 
         boolean confirmar = DialogoMensagem.confirmar(
                 this,
-                "Sair do SystemBank",
-                "Deseja realmente sair do sistema?"
+                "Encerrar sessão",
+                "Deseja realmente encerrar sua sessão?"
         );
 
         if (confirmar) {
-            System.exit(0);
+            sessaoEncerrada = true;
+            dispose();
+            acaoAoSair.run();
         }
     }
 }

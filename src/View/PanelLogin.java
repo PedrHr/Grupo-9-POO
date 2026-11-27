@@ -864,16 +864,14 @@ public final class PanelLogin extends JFrame {
     }
 
     // Direciona o cliente para sua modalidade de conta.
-    private void abrirContaCliente(
-            DadosLoginCliente dados
-    ) {
+    private void abrirContaCliente(DadosLoginCliente dados) {
         if (dados.conta == null) {
-
             DialogoMensagem.aviso(
                     this,
                     "Conta não encontrada",
                     "Não foi possível localizar "
-                            + "uma conta para este cliente.");
+                            + "uma conta para este cliente."
+            );
 
             return;
         }
@@ -881,20 +879,20 @@ public final class PanelLogin extends JFrame {
         switch (dados.conta.getTipoConta()) {
 
             case CORRENTE ->
-
                     PanelConta.exibir(
                             dados.cliente,
                             (ContaCorrente) dados.conta,
                             contaCorrenteController,
-                            transacaoController
+                            transacaoController,
+                            this::reabrirLogin
                     );
 
             case POUPANCA ->
-
                     PanelPoupanca.exibir(
                             dados.cliente,
                             (ContaPoupanca) dados.conta,
-                            contaPoupancaController
+                            contaPoupancaController,
+                            this::reabrirLogin
                     );
         }
 
