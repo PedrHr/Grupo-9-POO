@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutionException;
  * Interface responsável pela consulta e apresentação
  * do histórico de transferências da conta corrente.
  */
-public class PanelExtrato extends JFrame {
+public class PanelExtrato extends JDialog {
 
     private static final long serialVersionUID = 1L;
 
@@ -65,11 +65,12 @@ public class PanelExtrato extends JFrame {
                     "dd/MM/yyyy HH:mm:ss");
 
     private PanelExtrato(
+            JFrame owner,
             ContaCorrente conta,
             Cliente cliente,
             TransacaoController controller
     ) {
-        super("SystemBank | Extrato bancário");
+        super(owner, "SystemBank | Extrato bancário", false);
 
         this.conta = conta;
         this.cliente = cliente;
@@ -78,7 +79,7 @@ public class PanelExtrato extends JFrame {
         configurarJanela();
         montarInterface();
 
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(owner);
         setVisible(true);
 
         carregarExtrato();
@@ -87,16 +88,18 @@ public class PanelExtrato extends JFrame {
     /**
      * Exibe o histórico de transferências da conta.
      *
+     * @param owner janela da conta à qual o extrato pertence
      * @param conta conta corrente autenticada
      * @param cliente titular da conta
      * @param controller controller de transações
      */
     public static void exibir(
+            JFrame owner,
             ContaCorrente conta,
             Cliente cliente,
             TransacaoController controller
     ) {
-        new PanelExtrato(conta, cliente, controller);
+        new PanelExtrato(owner, conta, cliente, controller);
     }
 
     // Configura as propriedades da janela.
@@ -105,8 +108,7 @@ public class PanelExtrato extends JFrame {
         setMinimumSize(new Dimension(850, 580));
         setResizable(true);
 
-        setDefaultCloseOperation(
-                JFrame.DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     }
 
     // Organiza as principais regiões da interface.
@@ -541,6 +543,10 @@ public class PanelExtrato extends JFrame {
 
                     @Override
                     protected void done() {
+                        if (!isDisplayable()) {
+                            return;
+                        }
+
                         boolean sucesso = false;
 
                         try {

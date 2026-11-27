@@ -489,6 +489,7 @@ public class PanelConta extends JFrame {
         }
 
         PanelExtrato.exibir(
+                this,
                 contaCorrente,
                 cliente,
                 transacaoController);
@@ -655,7 +656,7 @@ public class PanelConta extends JFrame {
                         : Cursor.DEFAULT_CURSOR));
 
     }
-    
+
     // Solicita confirmação antes de encerrar a sessão.
     private void sairSistema() {
         if (carregando || sessaoEncerrada) {
