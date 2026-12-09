@@ -242,16 +242,4 @@ javadoc -Werror -quiet -encoding UTF-8 -charset UTF-8 -docencoding UTF-8 -d docs
 
 A geração desta versão foi concluída com zero avisos e zero erros, usando `-Werror`.
 
-## 11. Testes do checklist e do cadastro
 
-O arquivo `tests/TesteChecklistPOO.java` é um conjunto de testes executável sem bibliotecas externas. Ele cobre polimorfismo, herança, enum, encapsulamento, validações, rendimento, crédito, exceções, restauração de estado, data/hora e o caso de uso compartilhado de cadastro. O repositório de teste simula as operações: não comprova o comportamento do MySQL real.
-
-```powershell
-$fontes = @(Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
-javac --release 17 -encoding UTF-8 -d out/teste $fontes tests/TesteChecklistPOO.java
-java -Dfile.encoding=UTF-8 -cp out/teste TesteChecklistPOO
-```
-
-Resultado da execução: 39 verificações aprovadas. A compilação também foi validada com `--release 17` e o JDK 21. Para concluir a validação integrada, crie o banco em ambiente de teste, cadastre ambas as modalidades pelo login e pela área administrativa, reinicie o sistema, confirme os dados e provoque uma falha controlada na criação da conta para verificar que o cliente não fica cadastrado isoladamente. Teste também as telas e a navegação pelo teclado.
-
-**Escopo:** as senhas dos clientes comuns permanecem com o mecanismo original (texto simples); a proteção PBKDF2 dos administradores foi preservada. A migração de credenciais e a revisão integral dos demais critérios não fazem parte desta alteração. Não use o sistema acadêmico com dados reais.
